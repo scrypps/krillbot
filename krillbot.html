@@ -1,0 +1,3728 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KrillBot // Universal Answer & Rarity Engine</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter, Space Grotesk, plus Krillion-matching Pixel & Monospace Fonts for OCR Template Calibration -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Pixelify+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for Rarity Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        krill: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            900: '#881337',
+                        },
+                        abyss: {
+                            800: '#0f172a',
+                            900: '#090d16',
+                            950: '#05070e',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'shimmer': 'shimmer 2.5s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html {
+            scroll-padding-top: 6rem;
+        }
+
+        body {
+            background-color: #05070e;
+            background-image: 
+                radial-gradient(at 20% 10%, rgba(244, 63, 94, 0.08) 0px, transparent 50%),
+                radial-gradient(at 80% 15%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+                radial-gradient(at 50% 85%, rgba(168, 85, 247, 0.07) 0px, transparent 55%);
+            background-attachment: fixed;
+        }
+
+        /* Clean Live-Style Rarity Accents & Subtle Glows */
+        .rarity-common {
+            border: 1px solid rgba(148, 163, 184, 0.22);
+        }
+        .rarity-uncommon {
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            box-shadow: 0 8px 30px -6px rgba(16, 185, 129, 0.09);
+        }
+        .rarity-schooler {
+            border: 1px solid rgba(59, 130, 246, 0.30);
+            box-shadow: 0 8px 30px -6px rgba(59, 130, 246, 0.10);
+        }
+        .rarity-rare {
+            border: 1px solid rgba(244, 63, 94, 0.32);
+            box-shadow: 0 8px 30px -6px rgba(244, 63, 94, 0.12);
+        }
+        .rarity-epic {
+            border: 1px solid rgba(168, 85, 247, 0.32);
+            box-shadow: 0 8px 32px -6px rgba(168, 85, 247, 0.12);
+        }
+        .rarity-legendary {
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            box-shadow: 0 10px 36px -6px rgba(245, 158, 11, 0.16), inset 0 0 20px rgba(251, 191, 36, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        .rarity-legendary::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 215, 0, 0.07), transparent);
+            transform: skewX(-25deg);
+            animation: legendarySweep 5s infinite;
+            pointer-events: none;
+        }
+        @keyframes legendarySweep {
+            0% { left: -100%; }
+            50%, 100% { left: 200%; }
+        }
+
+        /* Gemini Live Style Ambient Orb Animations */
+        @keyframes geminiWave {
+            0%, 100% {
+                transform: scale(1) rotate(0deg);
+                border-radius: 46% 54% 52% 48% / 48% 46% 54% 52%;
+            }
+            33% {
+                transform: scale(1.07) rotate(60deg);
+                border-radius: 54% 46% 44% 56% / 53% 55% 45% 47%;
+            }
+            66% {
+                transform: scale(0.95) rotate(120deg);
+                border-radius: 44% 56% 55% 45% / 45% 48% 52% 55%;
+            }
+        }
+        .gemini-live-orb {
+            animation: geminiWave 6s ease-in-out infinite;
+            background: radial-gradient(circle at 30% 30%, rgba(251, 113, 133, 0.9), rgba(168, 85, 247, 0.85), rgba(56, 189, 248, 0.8));
+            box-shadow: 
+                0 0 60px rgba(244, 63, 94, 0.45),
+                0 0 110px rgba(56, 189, 248, 0.3),
+                inset 0 0 30px rgba(255, 255, 255, 0.35);
+        }
+        .gemini-live-orb-Found {
+            background: radial-gradient(circle at 30% 30%, rgba(52, 211, 153, 0.95), rgba(56, 189, 248, 0.9), rgba(251, 191, 36, 0.85));
+            box-shadow: 
+                0 0 70px rgba(52, 211, 153, 0.55),
+                0 0 120px rgba(251, 191, 36, 0.35),
+                inset 0 0 35px rgba(255, 255, 255, 0.45);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #05070e; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+    </style>
+</head>
+<body class="text-slate-100 font-sans min-h-screen flex flex-col selection:bg-krill-500 selection:text-white">
+
+    <!-- Top Minimal Frosted Navigation Bar (Live Aesthetic) -->
+    <header class="sticky top-0 z-40 backdrop-blur-2xl bg-[#05070e]/80 border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3.5 cursor-pointer group" onclick="resetToHome()">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-rose-500 via-purple-500 to-sky-400 flex items-center justify-center shadow-lg shadow-purple-500/20 group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-shrimp text-lg text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-white">KrillBot</span>
+                        <span class="text-[10px] font-medium tracking-wider px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">answers.json</span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">Minimal Rarity Engine & Multi-Font Live Screen Scanner</p>
+                </div>
+            </div>
+
+            <!-- Minimal Pill Controls -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <!-- GO LIVE BUTTON (Gemini Live Style) -->
+                <button onclick="openKrillLiveMode()" class="flex items-center gap-2 px-4 py-2 rounded-full bg-white text-slate-950 hover:bg-slate-200 text-xs sm:text-sm font-display font-bold shadow-lg shadow-white/10 transition-all hover:scale-105 active:scale-95">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                    </span>
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                    <span>Go Live</span>
+                </button>
+
+                <div id="apiStatusBadge" class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="jsonStatusText" class="text-slate-300">./answers.json Loaded</span>
+                </div>
+
+                <!-- VIEW CALENDAR BUTTON -->
+                <button onclick="openCalendarModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs sm:text-sm font-medium transition-all" title="View Krillion Archive Calendar">
+                    <i class="fa-regular fa-calendar-days text-sky-300 text-xs"></i>
+                    <span class="hidden sm:inline">View Calendar</span>
+                    <span id="calendarDaysCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/25 font-bold">0</span>
+                </button>
+
+                <button id="soundToggleBtn" onclick="toggleSound()" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 flex items-center justify-center transition-colors" title="Toggle Rarity Sound Effects">
+                    <i id="soundIcon" class="fa-solid fa-volume-high text-xs text-sky-300"></i>
+                </button>
+
+                <button onclick="openVaultModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs sm:text-sm font-medium transition-all">
+                    <i class="fa-solid fa-box-archive text-amber-300 text-xs"></i>
+                    <span class="hidden sm:inline">Vault</span>
+                    <span id="vaultCountBadge" class="px-1.5 py-0.2 text-[11px] rounded-full bg-white/15 text-white font-bold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Hero Search & Live-Style Rarity Word Slots Section -->
+        <section id="heroSection" class="scroll-mt-24 relative rounded-3xl bg-white/[0.03] backdrop-blur-2xl border border-white/10 p-6 sm:p-10 shadow-2xl overflow-hidden">
+            <!-- Subtle Ambient Light Blurs -->
+            <div class="absolute -top-28 -right-28 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+            <div class="relative max-w-3xl mx-auto text-center space-y-4 pt-1">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-sky-300">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                    <span>Instant Local Lookup • <code class="text-white font-mono">./answers.json</code></span>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-normal py-1">
+                    Krillion <span class="bg-gradient-to-r from-rose-300 via-purple-300 to-sky-300 bg-clip-text text-transparent py-1">Rarity Engine</span>
+                </h1>
+                
+                <p class="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                    Search any prompt from <code class="text-slate-200">answers.json</code> to view all 6 rarity tiers (<strong>One in a Krillion</strong>, <strong>Deep cut</strong>, <strong>Rare</strong>, <strong>Schooler</strong>, <strong>Too clever</strong>, and <strong>Plankton</strong>)—or click <strong>Go Live</strong> for hands-free screen scanning.
+                </p>
+
+                <!-- Clean Frosted Search Bar Form -->
+                <form id="searchForm" onsubmit="handleSearchSubmit(event)" class="pt-2">
+                    <div class="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-white/[0.04] border border-white/10 focus-within:border-white/25 focus-within:bg-white/[0.06] backdrop-blur-md transition-all">
+                        <div class="relative flex-grow flex items-start">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 ml-4 mr-3 mt-3.5 text-sm"></i>
+                            <textarea 
+                                id="questionInput" 
+                                rows="1"
+                                placeholder="Try asking about animals that start with K..." 
+                                class="w-full bg-transparent text-white placeholder-slate-500 text-sm sm:text-base py-2.5 pr-8 focus:outline-none resize-none overflow-y-auto max-h-40 leading-relaxed"
+                                required
+                            ></textarea>
+                            <button type="button" onclick="clearSearchInput()" id="clearInputBtn" class="hidden text-slate-500 hover:text-slate-300 mr-2 mt-3">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="submit" id="searchBtn" class="w-full sm:w-auto px-6 py-3 rounded-full bg-white text-slate-950 hover:bg-slate-200 font-display font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all active:scale-95 shrink-0">
+                                <span>Search</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Quick Prompt Pills from answers.json -->
+                <div id="presetPillsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                    <!-- Dynamically populated from answers.json -->
+                </div>
+            </div>
+
+            <!-- INSTANT RARITY WORD SLOTS (CLEAN LIVE-MODE CARD & PILL STYLE) -->
+            <div id="quickWordSlotsSection" class="scroll-mt-24 relative mt-8 pt-7 border-t border-white/10">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <h2 class="font-display font-bold text-sm sm:text-base text-slate-300">
+                            Active Prompt: <span id="slotPromptLabel" class="text-white font-extrabold">Loading answers.json...</span>
+                        </h2>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xs text-slate-400"><i class="fa-regular fa-copy mr-1 text-sky-300"></i>Click any pill to copy</span>
+                        <button onclick="openSearchPopupModal(currentPromptText, currentSourceLabel, lastLatencyMs)" class="text-xs px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-medium transition-colors">
+                            <i class="fa-solid fa-expand mr-1 text-sky-300"></i>Quick View
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Clean Live-Style Rarity Cards Grid -->
+                <div id="rarityWordSlotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Dynamically populated with clean frosted cards & clickable word pills -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Rarity Index & Filter Dashboard -->
+        <section class="space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <h2 class="font-display font-bold text-base sm:text-lg text-white">Filter by Rarity Tier</h2>
+                    <span class="text-xs text-slate-500">• Select a tier to narrow the cards below</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="rollGachaAnswer()" id="gachaBtn" class="px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium text-xs flex items-center gap-2 transition-all active:scale-95">
+                        <i class="fa-solid fa-dice text-purple-300"></i>
+                        <span>Random Answer</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 7 Clean Frosted Rarity Tier Filter Pills -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <!-- All Tiers -->
+                <button onclick="filterByRarity('ALL')" id="filter-ALL" class="rarity-filter-btn active-filter flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.10] border border-white/30 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-sky-300 block">All Tiers</span>
+                        <span class="font-display font-bold text-xs text-white">Full Pool</span>
+                    </div>
+                    <span id="count-ALL" class="px-2 py-0.5 rounded-full bg-white/10 text-white font-bold text-xs">0</span>
+                </button>
+
+                <!-- One in a Krillion (100 pts) -->
+                <button onclick="filterByRarity('One in a Krillion')" id="filter-One in a Krillion" class="rarity-filter-btn flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-amber-300 block">👑 1 in a Krillion</span>
+                        <span class="font-display font-bold text-xs text-slate-300">100 pts</span>
+                    </div>
+                    <span id="count-One in a Krillion" class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-bold text-xs">0</span>
+                </button>
+
+                <!-- Deep cut (85 pts) -->
+                <button onclick="filterByRarity('Deep cut')" id="filter-Deep cut" class="rarity-filter-btn flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-purple-300 block">🟣 Deep cut</span>
+                        <span class="font-display font-bold text-xs text-slate-300">85 pts</span>
+                    </div>
+                    <span id="count-Deep cut" class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 font-bold text-xs">0</span>
+                </button>
+
+                <!-- Rare (60 pts) - RED -->
+                <button onclick="filterByRarity('Rare')" id="filter-Rare" class="rarity-filter-btn flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-rose-400 block">🔴 Rare</span>
+                        <span class="font-display font-bold text-xs text-slate-300">60 pts</span>
+                    </div>
+                    <span id="count-Rare" class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 font-bold text-xs">0</span>
+                </button>
+
+                <!-- Schooler (30 pts) - BLUE -->
+                <button onclick="filterByRarity('Schooler')" id="filter-Schooler" class="rarity-filter-btn flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-blue-400 block">🔵 Schooler</span>
+                        <span class="font-display font-bold text-xs text-slate-300">30 pts</span>
+                    </div>
+                    <span id="count-Schooler" class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 font-bold text-xs">0</span>
+                </button>
+
+                <!-- Too clever (15 pts) - GRAY -->
+                <button onclick="filterByRarity('Too clever')" id="filter-Too clever" class="rarity-filter-btn flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-slate-400 block">⚪ Too clever</span>
+                        <span class="font-display font-bold text-xs text-slate-400">15 pts</span>
+                    </div>
+                    <span id="count-Too clever" class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-bold text-xs">0</span>
+                </button>
+
+                <!-- Plankton (10 pts) - GREEN -->
+                <button onclick="filterByRarity('Plankton')" id="filter-Plankton" class="rarity-filter-btn flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/10 text-left backdrop-blur-md transition-all">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-emerald-400 block">🟢 Plankton</span>
+                        <span class="font-display font-bold text-xs text-slate-300">10 pts</span>
+                    </div>
+                    <span id="count-Plankton" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold text-xs">0</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Active Query Banner & Telemetry Bar -->
+        <section id="telemetryBar" class="hidden rounded-2xl bg-white/[0.03] backdrop-blur-md border border-white/10 px-5 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-sky-300 shrink-0">
+                    <i class="fa-solid fa-sparkles text-xs"></i>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400">Displaying Rarity Breakdown</div>
+                    <h3 id="activeQueryTitle" class="font-display font-bold text-sm sm:text-base text-white">Loading...</h3>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span id="telemetrySource" class="px-3 py-1 rounded-full bg-white/5 text-slate-300 border border-white/10">Source: ./answers.json</span>
+                <span id="telemetryLatency" class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Lookup: 1ms</span>
+            </div>
+        </section>
+
+        <!-- Loading State Skeleton -->
+        <section id="loadingSection" class="hidden py-12 text-center space-y-4">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white/5 border border-white/10 shadow-xl">
+                <i class="fa-solid fa-shrimp text-3xl text-rose-400 animate-bounce"></i>
+            </div>
+            <div class="space-y-1">
+                <h3 class="font-display font-bold text-xl text-white">Reading local answers.json...</h3>
+                <p id="loadingSubtext" class="text-sm text-slate-400">Mapping all 6 Krillion rarity tiers...</p>
+            </div>
+        </section>
+
+        <!-- Answer Cards Grid -->
+        <section id="answersGrid" class="scroll-mt-24 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Dynamically Populated by JS -->
+        </section>
+
+        <!-- Bottom Answer Cards Load More Pagination Bar -->
+        <div id="answersGridLoadMoreContainer" class="hidden pt-2">
+            <!-- Dynamically populated when filtered cards exceed mainGridVisibleLimit -->
+        </div>
+
+    </main>
+
+    <!-- Database Search Results Popup Modal (Minimal Frosted Live Aesthetic) -->
+    <div id="searchPopupModal" class="fixed inset-0 z-50 hidden bg-[#05070e]/90 backdrop-blur-2xl flex overflow-y-auto p-3 sm:p-6">
+        <div class="my-auto mx-auto max-w-5xl w-full max-h-[90vh] flex flex-col rounded-3xl bg-[#090d18]/95 border border-white/15 shadow-2xl overflow-hidden">
+            <!-- Popup Header -->
+            <div class="p-5 sm:p-6 border-b border-white/10 flex items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-rose-500 via-purple-500 to-sky-400 flex items-center justify-center text-white shadow-lg shrink-0">
+                        <i class="fa-solid fa-layer-group text-base"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/5 text-sky-300 border border-white/10">Quick Overview</span>
+                            <span id="popupMetaBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">0 Hits</span>
+                        </div>
+                        <h3 id="popupQuestionTitle" class="font-display font-extrabold text-lg sm:text-2xl text-white mt-1">Search Results</h3>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="copyAllPopupResults()" class="px-3.5 py-2 rounded-full bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs font-medium flex items-center gap-1.5 transition-colors" title="Copy All Answers">
+                        <i class="fa-regular fa-copy text-sky-300"></i>
+                        <span class="hidden sm:inline">Copy All</span>
+                    </button>
+                    <button onclick="closeSearchPopupModal()" class="w-9 h-9 rounded-full bg-white/5 hover:bg-rose-500 text-slate-300 hover:text-white border border-white/10 flex items-center justify-center transition-colors" title="Close Popup">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Popup Rarity Quick-Filter Bar -->
+            <div class="px-5 py-3 bg-white/[0.02] border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="filterPopupRarity('ALL')" id="popup-filter-ALL" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-white text-slate-950 transition-all">
+                        All (<span id="popup-count-ALL">0</span>)
+                    </button>
+                    <button onclick="filterPopupRarity('One in a Krillion')" id="popup-filter-One in a Krillion" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 text-amber-300 border border-white/10 transition-all">
+                        👑 1 in a Krillion (<span id="popup-count-One in a Krillion">0</span>)
+                    </button>
+                    <button onclick="filterPopupRarity('Deep cut')" id="popup-filter-Deep cut" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 text-purple-300 border border-white/10 transition-all">
+                        🟣 Deep cut (<span id="popup-count-Deep cut">0</span>)
+                    </button>
+                    <button onclick="filterPopupRarity('Rare')" id="popup-filter-Rare" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 text-rose-300 border border-white/10 transition-all">
+                        🔴 Rare (<span id="popup-count-Rare">0</span>)
+                    </button>
+                    <button onclick="filterPopupRarity('Schooler')" id="popup-filter-Schooler" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 text-blue-300 border border-white/10 transition-all">
+                        🔵 Schooler (<span id="popup-count-Schooler">0</span>)
+                    </button>
+                    <button onclick="filterPopupRarity('Too clever')" id="popup-filter-Too clever" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-all">
+                        ⚪ Too clever (<span id="popup-count-Too clever">0</span>)
+                    </button>
+                    <button onclick="filterPopupRarity('Plankton')" id="popup-filter-Plankton" class="popup-filter-pill px-3 py-1 rounded-full text-xs font-medium bg-white/5 hover:bg-white/10 text-emerald-300 border border-white/10 transition-all">
+                        🟢 Plankton (<span id="popup-count-Plankton">0</span>)
+                    </button>
+                </div>
+
+                <span id="popupSourceLabel" class="text-[11px] text-slate-400 font-mono">Source: ./answers.json</span>
+            </div>
+
+            <!-- Popup Results Body -->
+            <div id="popupResultsContainer" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                <!-- Dynamically populated with Compact Rarity Answer Cards -->
+            </div>
+
+            <!-- Popup Footer -->
+            <div class="p-4 bg-white/[0.02] border-t border-white/10 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-400">
+                    <i class="fa-solid fa-circle-info text-sky-300 mr-1"></i>
+                    Click any answer's copy icon to copy it directly to your clipboard.
+                </span>
+                <button onclick="closeSearchPopupModal()" class="px-5 py-2 rounded-full bg-white text-slate-950 hover:bg-slate-200 font-display font-bold text-xs transition-colors">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mystery Gacha Roll Modal -->
+    <div id="gachaModal" class="fixed inset-0 z-50 hidden bg-[#05070e]/90 backdrop-blur-2xl flex overflow-y-auto p-4 py-6">
+        <div class="my-auto mx-auto max-w-lg w-full rounded-3xl bg-[#090d18] border border-white/15 p-6 sm:p-8 text-center space-y-6 shadow-2xl relative">
+            <button onclick="closeGachaModal()" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/10 flex items-center justify-center">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="space-y-1">
+                <span class="text-xs font-medium uppercase tracking-widest text-sky-300">KrillBot Mystery Drop</span>
+                <h3 class="font-display text-2xl font-extrabold text-white">Random Rarity Pick</h3>
+            </div>
+
+            <div id="gachaResultContainer" class="text-left">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="rollGachaAnswer()" class="px-5 py-2.5 rounded-full bg-white text-slate-950 hover:bg-slate-200 font-display font-bold text-sm shadow-lg transition-all">
+                    <i class="fa-solid fa-rotate mr-1.5"></i> Roll Again
+                </button>
+                <button onclick="closeGachaModal()" class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-medium text-sm">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Vault Modal -->
+    <div id="vaultModal" class="fixed inset-0 z-50 hidden bg-[#05070e]/90 backdrop-blur-2xl flex overflow-y-auto p-4 py-6">
+        <div class="my-auto mx-auto max-w-4xl w-full max-h-[85vh] flex flex-col rounded-3xl bg-[#090d18] border border-white/15 shadow-2xl overflow-hidden">
+            <div class="p-6 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300">
+                        <i class="fa-solid fa-box-archive"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-xl text-white">Saved Rarity Vault</h3>
+                        <p class="text-xs text-slate-400">Your bookmarked answers across all prompts</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearVault()" class="text-xs px-3.5 py-1.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-medium">
+                        Clear Vault
+                    </button>
+                    <button onclick="closeVaultModal()" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white border border-white/10 flex items-center justify-center">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="vaultContent" class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Krillion Archive Calendar Modal -->
+    <div id="calendarModal" class="fixed inset-0 z-50 hidden bg-[#05070e]/90 backdrop-blur-2xl flex overflow-y-auto p-3 sm:p-6">
+        <div class="my-auto mx-auto max-w-6xl w-full max-h-[92vh] flex flex-col rounded-3xl bg-[#090d18]/95 border border-white/15 shadow-2xl overflow-hidden">
+            
+            <!-- Calendar Modal Header -->
+            <div class="p-5 sm:p-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-sky-500 via-purple-500 to-rose-400 flex items-center justify-center text-white shadow-lg shrink-0">
+                        <i class="fa-regular fa-calendar-check text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/5 text-sky-300 border border-white/10">Krillion Date Archive</span>
+                            <span id="calendarTotalMeta" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">0 Days Available</span>
+                        </div>
+                        <h3 class="font-display font-extrabold text-lg sm:text-2xl text-white mt-0.5">Select a Day to View Questions & Answers</h3>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="loadSelectedDayToMainBoard()" id="loadFullDayBtn" class="px-4 py-2 rounded-full bg-white text-slate-950 hover:bg-slate-200 text-xs font-display font-bold flex items-center gap-1.5 transition-all shadow-md">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+                        <span>Load Day on Main Board</span>
+                    </button>
+                    <button onclick="closeCalendarModal()" class="w-9 h-9 rounded-full bg-white/5 hover:bg-rose-500 text-slate-300 hover:text-white border border-white/10 flex items-center justify-center transition-colors" title="Close Calendar">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Available Days Quick-Jump Pills Bar -->
+            <div class="px-5 py-3 bg-white/[0.02] border-b border-white/10 flex items-center gap-2 overflow-x-auto shrink-0">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+                    <i class="fa-solid fa-bolt text-amber-300 mr-1"></i>Available Days:
+                </span>
+                <div id="calendarQuickDatePills" class="flex items-center gap-1.5">
+                    <!-- Populated dynamically with date pills from answers.json -->
+                </div>
+            </div>
+
+            <!-- Calendar Main Split Body: Left Month Grid + Right Day Questions & Answers Inspector -->
+            <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
+                
+                <!-- Left Column: Custom Monthly Calendar Grid (5 cols on lg) -->
+                <div class="lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between space-y-5 bg-white/[0.01]">
+                    <div class="space-y-4">
+                        <!-- Month Navigation Bar -->
+                        <div class="flex items-center justify-between gap-2">
+                            <button onclick="changeCalendarMonth(-1)" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors" title="Previous Month">
+                                <i class="fa-solid fa-chevron-left text-xs"></i>
+                            </button>
+                            <div class="text-center">
+                                <h4 id="calendarMonthTitle" class="font-display font-bold text-base sm:text-lg text-white">Month Year</h4>
+                                <p class="text-[11px] text-slate-400">Highlighted days contain Krillion prompts</p>
+                            </div>
+                            <button onclick="changeCalendarMonth(1)" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-colors" title="Next Month">
+                                <i class="fa-solid fa-chevron-right text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- Weekday Headers (Sun - Sat) -->
+                        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500 pb-1">
+                            <div>Sun</div>
+                            <div>Mon</div>
+                            <div>Tue</div>
+                            <div>Wed</div>
+                            <div>Thu</div>
+                            <div>Fri</div>
+                            <div>Sat</div>
+                        </div>
+
+                        <!-- 7-Column Days Grid -->
+                        <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1.5">
+                            <!-- Dynamically populated day cells -->
+                        </div>
+                    </div>
+
+                    <!-- Calendar Legend -->
+                    <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                            <span>Has Prompts in <code class="text-slate-200">answers.json</code></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span>
+                            <span>Selected Day</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Selected Day Questions & Answers Inspector (7 cols on lg) -->
+                <div class="lg:col-span-7 p-5 sm:p-6 flex flex-col space-y-4 overflow-y-auto max-h-[65vh] lg:max-h-none">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-sky-300 block">Selected Date Inspector</span>
+                            <h4 id="calendarSelectedDateHeading" class="font-display font-extrabold text-lg sm:text-xl text-white">Choose an available date</h4>
+                        </div>
+                        <span id="calendarSelectedDateCount" class="text-xs font-mono px-3 py-1 rounded-full bg-white/5 border border-white/10 text-slate-300 self-start sm:self-center">
+                            0 Prompts
+                        </span>
+                    </div>
+
+                    <!-- Day Questions & Rarity Word Pills Accordion/List -->
+                    <div id="calendarDayQuestionsList" class="space-y-4">
+                        <!-- Dynamically populated with every question & all 6 rarity answer slots for the selected day -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KRILLBOT LIVE MODE OVERLAY (Minimal Gemini Live Aesthetic) -->
+    <div id="krillLiveModal" class="fixed inset-0 z-50 hidden bg-[#05070e]/95 backdrop-blur-2xl flex flex-col p-6 sm:p-10 select-none overflow-y-auto">
+        
+        <!-- Top Minimal Status Pill -->
+        <div class="flex items-center justify-between max-w-4xl w-full mx-auto shrink-0 pb-4">
+            <div class="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-300">
+                <span id="livePulseDot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <span>KrillBot Live • Multi-Font OCR v2</span>
+            </div>
+
+            <button onclick="toggleScannerPreview()" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-eye mr-1"></i>
+                <span id="previewToggleLabel">View Scanner Feed</span>
+            </button>
+        </div>
+
+        <!-- Center Gemini-Live Ambient Experience -->
+        <div class="my-auto flex flex-col items-center text-center max-w-3xl w-full mx-auto py-6 space-y-7 shrink-0">
+            
+            <!-- Ambient Morphing Orb -->
+            <div class="relative flex items-center justify-center">
+                <div id="liveOrbGlow" class="w-36 h-36 sm:w-44 sm:h-44 gemini-live-orb flex items-center justify-center transition-all duration-700">
+                    <i id="liveOrbIcon" class="fa-solid fa-shrimp text-white/90 text-4xl sm:text-5xl drop-shadow"></i>
+                </div>
+            </div>
+
+            <!-- Minimal Status & Detected Prompt -->
+            <div class="space-y-2 max-w-xl px-4">
+                <p id="liveStatusText" class="text-sm sm:text-base font-medium text-sky-300/90 tracking-wide">
+                    Ready to share your screen
+                </p>
+                <h2 id="liveDetectedPrompt" class="font-display font-extrabold text-2xl sm:text-4xl text-white tracking-tight leading-snug">
+                    Waiting for Krillion prompt...
+                </h2>
+            </div>
+
+            <!-- Collapsible Scanner Vision Preview (Hidden by default to keep UI minimal like Gemini Live) -->
+            <div id="liveVisionDrawer" class="hidden w-full max-w-xl rounded-2xl bg-black/60 border border-white/10 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 gap-2">
+                    <span><i class="fa-solid fa-crosshairs text-rose-400 mr-1"></i>Multi-Font Pixel Letter Scanner (12×14 NCC)</span>
+                    <span id="liveScanStats" class="font-mono text-emerald-400 truncate">0 glyphs</span>
+                </div>
+                <!-- Hidden video element for screen stream -->
+                <video id="liveScreenVideo" class="hidden" autoplay playsinline muted></video>
+                <!-- Visible cropped prompt & letter segmentation canvas -->
+                <canvas id="liveScannerCanvas" class="w-full h-28 rounded-xl bg-slate-950 object-contain border border-slate-800"></canvas>
+                <!-- Live Raw Decoded Letters Readout -->
+                <div class="flex items-center justify-between text-[11px] px-1 pt-0.5 text-slate-400 font-mono">
+                    <span id="liveRawDecodedText" class="truncate text-sky-300">Decoded: —</span>
+                    <span id="liveFontBankStatus" class="shrink-0 text-slate-500">4-Font Bank Ready</span>
+                </div>
+            </div>
+
+            <!-- Minimal Live Answer Pills (Shown automatically once prompt is recognized) -->
+            <div id="liveAnswersContainer" class="hidden w-full space-y-3 pt-2">
+                <div id="liveRarityGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-left">
+                    <!-- Populated dynamically with clean rarity pills -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Gemini-Live Floating Control Dock -->
+        <div class="flex items-center justify-center gap-4 pt-4 pb-2 shrink-0">
+            <button id="liveShareBtn" onclick="startLiveScreenCapture()" class="px-6 py-3.5 rounded-full bg-white text-slate-950 hover:bg-slate-200 font-display font-bold text-sm shadow-xl flex items-center gap-2.5 transition-transform active:scale-95">
+                <i class="fa-solid fa-display"></i>
+                <span>Share Entire Screen</span>
+            </button>
+
+            <button id="liveRescanBtn" onclick="forceManualScan()" class="hidden px-5 py-3.5 rounded-full bg-white/10 hover:bg-white/15 text-white border border-white/15 font-medium text-sm flex items-center gap-2 transition-all">
+                <i class="fa-solid fa-rotate"></i>
+                <span>Rescan</span>
+            </button>
+
+            <button onclick="closeKrillLiveMode()" class="w-12 h-12 rounded-full bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 flex items-center justify-center transition-all" title="End Live Mode">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Box -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="flex items-center gap-3 px-4 py-3 rounded-full bg-[#0b101e]/95 backdrop-blur-xl border border-white/15 text-white shadow-2xl">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toastMessage" class="text-xs sm:text-sm font-medium">Action completed!</span>
+        </div>
+    </div>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-white/10 bg-[#05070e]/90 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-shrimp text-rose-400"></i>
+                <span><strong class="text-slate-300">KrillBot</strong> — Powered 100% by local <code class="text-slate-300">./answers.json</code></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-slate-400">
+                <span>👑 One in a Krillion (100)</span>
+                <span>🟣 Deep cut (85)</span>
+                <span>🔴 Rare (60)</span>
+                <span>🔵 Schooler (30)</span>
+                <span>⚪ Too clever (15)</span>
+                <span>🟢 Plankton (10)</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /********************************************************************
+         * KRILLBOT CONFIGURATION & LOCAL ./answers.json LOADER
+         ********************************************************************/
+        let rawJsonData = [];
+        let flattenedQuestions = [];
+        let currentAnswers = [];
+        let currentFilter = 'ALL';
+        let popupFilter = 'ALL';
+        let soundEnabled = true;
+        let savedVault = [];
+        let currentPromptText = "";
+        let currentSourceLabel = "./answers.json";
+        let lastLatencyMs = 1;
+
+        // Pagination & Load More State
+        const MAIN_GRID_PAGE_SIZE = 18;
+        const POPUP_GRID_PAGE_SIZE = 24;
+        const SLOT_WORDS_PAGE_SIZE = 12;
+        let mainGridVisibleLimit = MAIN_GRID_PAGE_SIZE;
+        let popupVisibleLimit = POPUP_GRID_PAGE_SIZE;
+        let slotVisibleLimits = {};
+        let currentSlotWordsMap = {};
+
+        // Calendar State
+        let calendarByDateMap = {}; // dateStr -> { dateStr, parsedDate, questions: [] }
+        let sortedAvailableDates = []; // sorted array of dateStr
+        let currentCalendarYear = new Date().getFullYear();
+        let currentCalendarMonth = new Date().getMonth(); // 0..11
+        let selectedCalendarDateStr = "";
+
+        // Ordered Rarity Keys matching answers.json
+        const RARITY_ORDER = [
+            "One in a Krillion",
+            "Deep cut",
+            "Rare",
+            "Schooler",
+            "Too clever",
+            "Plankton"
+        ];
+
+        // Rarity Configuration Metadata matching answers.json keys and points (Updated for Live Aesthetic)
+        const RARITY_CONFIG = {
+            "One in a Krillion": {
+                key: "One in a Krillion",
+                label: "One in a Krillion",
+                pointsLabel: "100 pts",
+                defaultPoints: 100,
+                badgeBg: "bg-amber-500/15 text-amber-300 border-amber-400/30",
+                slotHeaderBg: "text-amber-300",
+                wordPillBg: "bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border-amber-400/30",
+                cardClass: "rarity-legendary",
+                accentColor: "text-amber-300",
+                icon: "fa-crown",
+                tierDesc: "100-Point Ultra-Rare Krillion Answer"
+            },
+            "Deep cut": {
+                key: "Deep cut",
+                label: "Deep cut",
+                pointsLabel: "85 pts",
+                defaultPoints: 85,
+                badgeBg: "bg-purple-500/15 text-purple-300 border-purple-400/30",
+                slotHeaderBg: "text-purple-300",
+                wordPillBg: "bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 border-purple-400/25",
+                cardClass: "rarity-epic",
+                accentColor: "text-purple-300",
+                icon: "fa-compact-disc",
+                tierDesc: "85-Point Deep Cut Answer"
+            },
+            "Rare": {
+                key: "Rare",
+                label: "Rare",
+                pointsLabel: "60 pts",
+                defaultPoints: 60,
+                badgeBg: "bg-rose-500/15 text-rose-300 border-rose-400/30",
+                slotHeaderBg: "text-rose-400",
+                wordPillBg: "bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 border-rose-400/25",
+                cardClass: "rarity-rare",
+                accentColor: "text-rose-400",
+                icon: "fa-gem",
+                tierDesc: "60-Point Rare Answer"
+            },
+            "Schooler": {
+                key: "Schooler",
+                label: "Schooler",
+                pointsLabel: "30 pts",
+                defaultPoints: 30,
+                badgeBg: "bg-blue-500/15 text-blue-300 border-blue-400/30",
+                slotHeaderBg: "text-blue-400",
+                wordPillBg: "bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 border-blue-400/25",
+                cardClass: "rarity-schooler",
+                accentColor: "text-blue-400",
+                icon: "fa-fish",
+                tierDesc: "30-Point Schooler Answer"
+            },
+            "Too clever": {
+                key: "Too clever",
+                label: "Too clever",
+                pointsLabel: "15 pts",
+                defaultPoints: 15,
+                badgeBg: "bg-slate-500/15 text-slate-300 border-slate-500/30",
+                slotHeaderBg: "text-slate-400",
+                wordPillBg: "bg-white/10 hover:bg-white/20 text-slate-200 border-white/15",
+                cardClass: "rarity-common",
+                accentColor: "text-slate-400",
+                icon: "fa-wand-sparkles",
+                tierDesc: "15-Point Too Clever Answer"
+            },
+            "Plankton": {
+                key: "Plankton",
+                label: "Plankton",
+                pointsLabel: "10 pts",
+                defaultPoints: 10,
+                badgeBg: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+                slotHeaderBg: "text-emerald-400",
+                wordPillBg: "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-200 border-emerald-400/25",
+                cardClass: "rarity-uncommon",
+                accentColor: "text-emerald-400",
+                icon: "fa-bacteria",
+                tierDesc: "10-Point Plankton (Most Common) Answer"
+            }
+        };
+
+        /********************************************************************
+         * FETCH ./answers.json FROM THE SAME FOLDER (NO FALLBACK)
+         ********************************************************************/
+        async function loadAnswersJsonFile() {
+            const statusTextEl = document.getElementById('jsonStatusText');
+            const badgeEl = document.getElementById('apiStatusBadge');
+            try {
+                const response = await fetch('./answers.json', { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} (${response.statusText})`);
+                }
+                rawJsonData = await response.json();
+                if (statusTextEl) {
+                    statusTextEl.textContent = './answers.json Ready';
+                    statusTextEl.className = 'text-slate-200 font-medium';
+                }
+
+                // Flatten all date groups and questions for instant searching
+                flattenedQuestions = [];
+                rawJsonData.forEach(dateBlock => {
+                    const dateStr = dateBlock.date || 'Unknown Date';
+                    (dateBlock.questions || []).forEach(qObj => {
+                        flattenedQuestions.push({
+                            date: dateStr,
+                            question_number: qObj.question_number,
+                            question_text: qObj.question_text,
+                            rarities: qObj.rarities || {}
+                        });
+                    });
+                });
+
+                buildCalendarIndexFromJson();
+                populateControlsFromJson();
+            } catch (err) {
+                console.error('Error loading ./answers.json:', err);
+                rawJsonData = [];
+                flattenedQuestions = [];
+
+                if (statusTextEl) {
+                    statusTextEl.textContent = 'Error loading ./answers.json';
+                    statusTextEl.className = 'text-rose-400 font-semibold';
+                }
+                if (badgeEl) {
+                    badgeEl.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                        <span id="jsonStatusText" class="text-rose-400 font-semibold">Error loading ./answers.json</span>
+                    `;
+                }
+
+                const slotPromptLabel = document.getElementById('slotPromptLabel');
+                if (slotPromptLabel) {
+                    slotPromptLabel.textContent = 'Error: Failed to load ./answers.json';
+                    slotPromptLabel.className = 'text-rose-400 font-extrabold normal-case';
+                }
+
+                const slotsGrid = document.getElementById('rarityWordSlotsGrid');
+                if (slotsGrid) {
+                    slotsGrid.innerHTML = `
+                        <div class="col-span-full rounded-2xl bg-rose-500/10 border border-rose-500/30 p-6 text-center space-y-2 backdrop-blur-md">
+                            <i class="fa-solid fa-triangle-exclamation text-2xl text-rose-400"></i>
+                            <div class="font-display font-bold text-rose-200 text-base">Error: Could not fetch <code class="font-mono text-rose-300">./answers.json</code></div>
+                            <p class="text-xs text-rose-300/80">Make sure <code class="font-mono">answers.json</code> is in the same folder and served over a local web server (${err.message}).</p>
+                        </div>
+                    `;
+                }
+
+                const answersGrid = document.getElementById('answersGrid');
+                if (answersGrid) {
+                    answersGrid.innerHTML = `
+                        <div class="col-span-full rounded-3xl bg-rose-500/10 border border-rose-500/30 p-12 text-center space-y-3 backdrop-blur-md">
+                            <i class="fa-solid fa-circle-exclamation text-4xl text-rose-400"></i>
+                            <h4 class="font-display font-bold text-lg text-white">Error loading ./answers.json</h4>
+                            <p class="text-sm text-slate-300">Unable to fetch <code class="text-rose-300 font-mono">./answers.json</code> (${err.message}).</p>
+                        </div>
+                    `;
+                }
+
+                showToast('Error: Failed to fetch ./answers.json', true);
+            }
+        }
+
+        function populateControlsFromJson() {
+            const pillsContainer = document.getElementById('presetPillsContainer');
+            if (pillsContainer) {
+                const samplePrompts = flattenedQuestions.slice(0, 6);
+                const pillsHTML = samplePrompts.map(q => {
+                    const safeQ = q.question_text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const shortLabel = q.question_text.length > 34 ? q.question_text.slice(0, 34) + '…' : q.question_text;
+                    return `
+                        <button type="button" onclick="triggerPresetQuestion('${safeQ}', false)" class="text-xs px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-all" title="${q.question_text.replace(/"/g, '&quot;')}">
+                            ${shortLabel}
+                        </button>
+                    `;
+                }).join('');
+
+                pillsContainer.innerHTML = `
+                    <span class="text-xs text-slate-500 font-medium mr-1">Prompts:</span>
+                    ${pillsHTML}
+                    <button type="button" onclick="openCalendarModal()" class="text-xs px-3.5 py-1.5 rounded-full bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-400/25 font-medium transition-all flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar-days text-[11px]"></i>
+                        <span>View Calendar (${sortedAvailableDates.length} Days)</span>
+                    </button>
+                    <button type="button" onclick="showAllKrillionDirectory()" class="text-xs px-3.5 py-1.5 rounded-full bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-400/25 font-medium transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group text-[11px]"></i>
+                        <span>All Prompts (${flattenedQuestions.length})</span>
+                    </button>
+                `;
+            }
+        }
+
+        /********************************************************************
+         * CUSTOM ARCHIVE CALENDAR ENGINE FOR ./answers.json
+         ********************************************************************/
+        function parseDateStringSafely(dateStr) {
+            if (!dateStr) return null;
+            const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (isoMatch) {
+                return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+            }
+            const fallback = new Date(dateStr);
+            if (!isNaN(fallback.getTime())) {
+                return new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+            }
+            return null;
+        }
+
+        function formatDateKey(year, monthIndex, day) {
+            const m = String(monthIndex + 1).padStart(2, '0');
+            const d = String(day).padStart(2, '0');
+            return `${year}-${m}-${d}`;
+        }
+
+        function formatHumanReadableDate(dateStr) {
+            const parsed = parseDateStringSafely(dateStr);
+            if (!parsed) return dateStr;
+            return parsed.toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        }
+
+        function buildCalendarIndexFromJson() {
+            calendarByDateMap = {};
+            sortedAvailableDates = [];
+
+            rawJsonData.forEach((dateBlock, idx) => {
+                const rawDateStr = dateBlock.date || `Day-${idx + 1}`;
+                const parsed = parseDateStringSafely(rawDateStr);
+                const normalizedKey = parsed
+                    ? formatDateKey(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())
+                    : rawDateStr;
+
+                if (!calendarByDateMap[normalizedKey]) {
+                    calendarByDateMap[normalizedKey] = {
+                        key: normalizedKey,
+                        rawDateStr: rawDateStr,
+                        parsedDate: parsed,
+                        questions: []
+                    };
+                    sortedAvailableDates.push(normalizedKey);
+                }
+
+                (dateBlock.questions || []).forEach(qObj => {
+                    calendarByDateMap[normalizedKey].questions.push({
+                        date: rawDateStr,
+                        question_number: qObj.question_number,
+                        question_text: qObj.question_text,
+                        rarities: qObj.rarities || {}
+                    });
+                });
+            });
+
+            sortedAvailableDates.sort((a, b) => b.localeCompare(a));
+
+            const badgeEl = document.getElementById('calendarDaysCountBadge');
+            if (badgeEl) {
+                badgeEl.textContent = sortedAvailableDates.length;
+            }
+
+            if (sortedAvailableDates.length > 0) {
+                selectedCalendarDateStr = sortedAvailableDates[0];
+                const firstParsed = calendarByDateMap[selectedCalendarDateStr].parsedDate;
+                if (firstParsed) {
+                    currentCalendarYear = firstParsed.getFullYear();
+                    currentCalendarMonth = firstParsed.getMonth();
+                }
+            }
+        }
+
+        function openCalendarModal(optionalDateKey) {
+            if (sortedAvailableDates.length === 0 && rawJsonData.length > 0) {
+                buildCalendarIndexFromJson();
+            }
+
+            if (optionalDateKey && calendarByDateMap[optionalDateKey]) {
+                selectedCalendarDateStr = optionalDateKey;
+            } else if (!selectedCalendarDateStr && sortedAvailableDates.length > 0) {
+                selectedCalendarDateStr = sortedAvailableDates[0];
+            }
+
+            const selectedEntry = calendarByDateMap[selectedCalendarDateStr];
+            if (selectedEntry && selectedEntry.parsedDate) {
+                currentCalendarYear = selectedEntry.parsedDate.getFullYear();
+                currentCalendarMonth = selectedEntry.parsedDate.getMonth();
+            }
+
+            const metaEl = document.getElementById('calendarTotalMeta');
+            if (metaEl) {
+                metaEl.textContent = `${sortedAvailableDates.length} Day${sortedAvailableDates.length === 1 ? '' : 's'} • ${flattenedQuestions.length} Prompts`;
+            }
+
+            renderCalendarQuickDatePills();
+            renderCalendarMonthGrid();
+            renderCalendarSelectedDayInspector();
+
+            document.getElementById('calendarModal').classList.remove('hidden');
+        }
+
+        function closeCalendarModal() {
+            document.getElementById('calendarModal').classList.add('hidden');
+        }
+
+        function changeCalendarMonth(delta) {
+            currentCalendarMonth += delta;
+            if (currentCalendarMonth < 0) {
+                currentCalendarMonth = 11;
+                currentCalendarYear--;
+            } else if (currentCalendarMonth > 11) {
+                currentCalendarMonth = 0;
+                currentCalendarYear++;
+            }
+            renderCalendarMonthGrid();
+        }
+
+        function selectCalendarDay(dateKey) {
+            if (!calendarByDateMap[dateKey]) return;
+            selectedCalendarDateStr = dateKey;
+            const entry = calendarByDateMap[dateKey];
+            if (entry.parsedDate) {
+                currentCalendarYear = entry.parsedDate.getFullYear();
+                currentCalendarMonth = entry.parsedDate.getMonth();
+            }
+            playRaritySound('Schooler');
+            renderCalendarQuickDatePills();
+            renderCalendarMonthGrid();
+            renderCalendarSelectedDayInspector();
+        }
+
+        function renderCalendarQuickDatePills() {
+            const container = document.getElementById('calendarQuickDatePills');
+            if (!container) return;
+
+            if (sortedAvailableDates.length === 0) {
+                container.innerHTML = `<span class="text-xs text-slate-500 italic">No dates found in answers.json</span>`;
+                return;
+            }
+
+            container.innerHTML = sortedAvailableDates.map(dateKey => {
+                const entry = calendarByDateMap[dateKey];
+                const isSelected = dateKey === selectedCalendarDateStr;
+                const count = entry.questions.length;
+                const safeKey = dateKey.replace(/'/g, "\\'");
+
+                return `
+                    <button
+                        type="button"
+                        onclick="selectCalendarDay('${safeKey}')"
+                        class="px-3 py-1 rounded-full text-xs font-medium transition-all shrink-0 flex items-center gap-1.5 ${
+                            isSelected
+                                ? 'bg-white text-slate-950 font-bold shadow-md'
+                                : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                        }"
+                    >
+                        <span>${entry.rawDateStr}</span>
+                        <span class="px-1.5 py-0.2 rounded-full text-[10px] ${
+                            isSelected ? 'bg-slate-950/15 text-slate-900 font-bold' : 'bg-sky-500/20 text-sky-300'
+                        }">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderCalendarMonthGrid() {
+            const monthTitleEl = document.getElementById('calendarMonthTitle');
+            const gridEl = document.getElementById('calendarDaysGrid');
+            if (!monthTitleEl || !gridEl) return;
+
+            const monthNames = [
+                "January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"
+            ];
+            monthTitleEl.textContent = `${monthNames[currentCalendarMonth]} ${currentCalendarYear}`;
+
+            const firstDayOfWeek = new Date(currentCalendarYear, currentCalendarMonth, 1).getDay();
+            const daysInMonth = new Date(currentCalendarYear, currentCalendarMonth + 1, 0).getDate();
+
+            const cellsHTML = [];
+
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                cellsHTML.push(`<div class="h-14 sm:h-16 rounded-2xl bg-white/[0.01] border border-transparent"></div>`);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = formatDateKey(currentCalendarYear, currentCalendarMonth, day);
+                const entry = calendarByDateMap[dateKey];
+                const isSelected = dateKey === selectedCalendarDateStr;
+                const safeKey = dateKey.replace(/'/g, "\\'");
+
+                if (entry) {
+                    const qCount = entry.questions.length;
+                    cellsHTML.push(`
+                        <button
+                            type="button"
+                            onclick="selectCalendarDay('${safeKey}')"
+                            class="h-14 sm:h-16 rounded-2xl p-1.5 flex flex-col items-center justify-between transition-all relative group ${
+                                isSelected
+                                    ? 'bg-white text-slate-950 font-extrabold shadow-lg shadow-white/15 scale-[1.03] ring-2 ring-sky-300'
+                                    : 'bg-sky-500/15 hover:bg-sky-500/25 text-white border border-sky-400/30 hover:border-sky-300/60'
+                            }"
+                            title="${entry.rawDateStr} • ${qCount} Prompts in answers.json"
+                        >
+                            <div class="w-full flex items-center justify-between px-1">
+                                <span class="text-xs sm:text-sm font-display font-bold">${day}</span>
+                                <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-rose-500' : 'bg-sky-400 animate-pulse'}"></span>
+                            </div>
+                            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                                isSelected
+                                    ? 'bg-slate-950/10 text-slate-900 font-bold'
+                                    : 'bg-black/30 text-sky-200'
+                            }">
+                                ${qCount} Q${qCount === 1 ? '' : 's'}
+                            </span>
+                        </button>
+                    `);
+                } else {
+                    cellsHTML.push(`
+                        <div class="h-14 sm:h-16 rounded-2xl p-1.5 flex flex-col items-start justify-start bg-white/[0.02] border border-white/5 text-slate-600 select-none">
+                            <span class="text-xs font-medium px-1">${day}</span>
+                        </div>
+                    `);
+                }
+            }
+
+            gridEl.innerHTML = cellsHTML.join('');
+        }
+
+        function renderCalendarSelectedDayInspector() {
+            const headingEl = document.getElementById('calendarSelectedDateHeading');
+            const countEl = document.getElementById('calendarSelectedDateCount');
+            const listEl = document.getElementById('calendarDayQuestionsList');
+            if (!headingEl || !countEl || !listEl) return;
+
+            const entry = calendarByDateMap[selectedCalendarDateStr];
+            if (!entry) {
+                headingEl.textContent = "No Date Selected";
+                countEl.textContent = "0 Prompts";
+                listEl.innerHTML = `
+                    <div class="rounded-2xl bg-white/[0.03] border border-white/10 p-8 text-center text-slate-400 text-sm">
+                        Click any highlighted day on the calendar to inspect its questions and rarity answers.
+                    </div>
+                `;
+                return;
+            }
+
+            headingEl.textContent = `${formatHumanReadableDate(entry.rawDateStr)} (${entry.rawDateStr})`;
+            countEl.textContent = `${entry.questions.length} Prompt${entry.questions.length === 1 ? '' : 's'}`;
+
+            listEl.innerHTML = entry.questions.map((qObj, qIdx) => {
+                const safePrompt = qObj.question_text.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                const raritySlotsHTML = RARITY_ORDER.map(tierKey => {
+                    const cfg = RARITY_CONFIG[tierKey];
+                    const answersList = qObj.rarities?.[tierKey] || [];
+
+                    const pillsHTML = answersList.length > 0
+                        ? answersList.map(ansObj => {
+                            const word = typeof ansObj === 'string' ? ansObj : ansObj.answer;
+                            const safeWord = word.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                            return `
+                                <button
+                                    type="button"
+                                    onclick="copySingleSlotWord('${safeWord}', '${tierKey}')"
+                                    class="px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-all active:scale-95 ${cfg.wordPillBg}"
+                                    title="Click to copy '${word.replace(/"/g, '&quot;')}'"
+                                >
+                                    ${word}
+                                </button>
+                            `;
+                        }).join('')
+                        : `<span class="text-[11px] text-slate-500 italic">None</span>`;
+
+                    return `
+                        <div class="rounded-xl bg-white/[0.03] border border-white/10 p-2.5 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-display font-bold ${cfg.accentColor} flex items-center gap-1">
+                                    <i class="fa-solid ${cfg.icon} text-[10px]"></i>
+                                    <span>${cfg.label}</span>
+                                </span>
+                                <span class="text-[10px] font-mono text-slate-400">${cfg.pointsLabel}</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1">
+                                ${pillsHTML}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-3.5 transition-all hover:border-white/20">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-start sm:items-center gap-2.5">
+                                <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30 font-mono text-xs font-bold shrink-0">
+                                    Q#${qObj.question_number || (qIdx + 1)}
+                                </span>
+                                <h5 class="font-display font-bold text-base text-white leading-snug">
+                                    ${qObj.question_text}
+                                </h5>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="selectPromptFromCalendar('${safePrompt}')"
+                                class="px-3 py-1 rounded-full bg-white/10 hover:bg-white text-slate-200 hover:text-slate-950 text-xs font-semibold transition-all shrink-0 self-start sm:self-center flex items-center gap-1.5"
+                            >
+                                <span>Open Prompt</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            ${raritySlotsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectPromptFromCalendar(promptText) {
+            closeCalendarModal();
+            triggerPresetQuestion(promptText, false, true);
+            showToast(`Loaded prompt: "${promptText}"`);
+        }
+
+        function loadSelectedDayToMainBoard() {
+            const entry = calendarByDateMap[selectedCalendarDateStr];
+            if (!entry || entry.questions.length === 0) {
+                showToast("No questions found for this date.", true);
+                return;
+            }
+            closeCalendarModal();
+            displayQuestionSet(
+                entry.questions,
+                `${entry.rawDateStr} (${entry.questions.length} Prompts)`,
+                false
+            );
+            scrollToResultsSection();
+            showToast(`Loaded all ${entry.questions.length} prompts from ${entry.rawDateStr}!`);
+        }
+
+        /********************************************************************
+         * SOUND SYNTHESIS (TONE.JS) FOR RARITY UNLOCKS
+         ********************************************************************/
+        let userHasInteracted = false;
+        window.addEventListener('pointerdown', () => { userHasInteracted = true; }, { once: true });
+        window.addEventListener('keydown', () => { userHasInteracted = true; }, { once: true });
+
+        function playRaritySound(rarityKey) {
+            if (!soundEnabled || !userHasInteracted || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.context.resume();
+                }
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -10;
+
+                const notesByRarity = {
+                    "Plankton": ["C4"],
+                    "Too clever": ["C4", "D4"],
+                    "Schooler": ["C4", "E4"],
+                    "Rare": ["C4", "E4", "G4"],
+                    "Deep cut": ["C4", "Eb4", "G4", "Bb4"],
+                    "One in a Krillion": ["C4", "E4", "G4", "B4", "C5"]
+                };
+
+                const notes = notesByRarity[rarityKey] || ["C4", "E4"];
+                synth.triggerAttackRelease(notes, "8n");
+            } catch (e) {
+                // Ignore audio context restrictions
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-xs text-sky-300';
+                showToast('Rarity sound effects enabled!');
+                playRaritySound('Rare');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-xs text-slate-500';
+                showToast('Sound effects muted.');
+            }
+        }
+
+        /********************************************************************
+         * UTILITIES & UI HELPERS
+         ********************************************************************/
+        function showToast(message, isError = false) {
+            const box = document.getElementById('toastBox');
+            const msg = document.getElementById('toastMessage');
+            const icon = document.getElementById('toastIcon');
+            msg.textContent = message;
+            icon.className = isError 
+                ? 'fa-solid fa-triangle-exclamation text-rose-400' 
+                : 'fa-solid fa-circle-check text-emerald-400';
+            box.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3200);
+        }
+
+        function clearSearchInput() {
+            const input = document.getElementById('questionInput');
+            input.value = '';
+            autoResizeSearchBox(input);
+            document.getElementById('clearInputBtn').classList.add('hidden');
+            input.focus();
+        }
+
+        function autoResizeSearchBox(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+        }
+
+        document.getElementById('questionInput').addEventListener('input', (e) => {
+            const btn = document.getElementById('clearInputBtn');
+            autoResizeSearchBox(e.target);
+            if (e.target.value.trim().length > 0) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('questionInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('searchForm').requestSubmit();
+            }
+        });
+
+        function triggerPresetQuestion(query, showPopup = false, shouldScroll = true) {
+            const input = document.getElementById('questionInput');
+            input.value = query;
+            autoResizeSearchBox(input);
+            document.getElementById('clearInputBtn').classList.remove('hidden');
+            executeQuestionSearch(query, showPopup, shouldScroll);
+        }
+
+        function resetToHome() {
+            clearSearchInput();
+            showAllKrillionDirectory();
+        }
+
+        /********************************************************************
+         * RENDER THE 6 RARITY WORD SLOTS
+         ********************************************************************/
+        function resetSlotVisibleLimits() {
+            slotVisibleLimits = {};
+            RARITY_ORDER.forEach(tier => {
+                slotVisibleLimits[tier] = SLOT_WORDS_PAGE_SIZE;
+            });
+        }
+
+        function loadMoreSlotWords(tierKey) {
+            const currentLimit = slotVisibleLimits[tierKey] || SLOT_WORDS_PAGE_SIZE;
+            slotVisibleLimits[tierKey] = currentLimit + SLOT_WORDS_PAGE_SIZE;
+            renderRarityWordSlots(currentPromptText, currentSlotWordsMap);
+        }
+
+        function showAllSlotWords(tierKey) {
+            const entries = (currentSlotWordsMap && currentSlotWordsMap[tierKey]) ? currentSlotWordsMap[tierKey] : [];
+            slotVisibleLimits[tierKey] = Math.max(entries.length, SLOT_WORDS_PAGE_SIZE);
+            renderRarityWordSlots(currentPromptText, currentSlotWordsMap);
+        }
+
+        function renderRarityWordSlots(promptTitle, slotWordsMap) {
+            if (slotWordsMap) {
+                currentSlotWordsMap = slotWordsMap;
+            }
+            const activeMap = currentSlotWordsMap || {};
+
+            const labelEl = document.getElementById('slotPromptLabel');
+            if (labelEl) labelEl.textContent = promptTitle;
+
+            const gridEl = document.getElementById('rarityWordSlotsGrid');
+            if (!gridEl) return;
+
+            gridEl.innerHTML = RARITY_ORDER.map(tierKey => {
+                const cfg = RARITY_CONFIG[tierKey];
+                const entries = activeMap[tierKey] ? activeMap[tierKey] : [];
+                const limit = slotVisibleLimits[tierKey] || SLOT_WORDS_PAGE_SIZE;
+                const visibleEntries = entries.slice(0, limit);
+                const remainingCount = Math.max(0, entries.length - visibleEntries.length);
+                const safeTierKey = tierKey.replace(/'/g, "\\'");
+
+                const pillsHTML = visibleEntries.length > 0
+                    ? visibleEntries.map(entryObj => {
+                        const word = typeof entryObj === 'string' ? entryObj : entryObj.answer;
+                        const safeWord = word.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        return `
+                            <button 
+                                type="button"
+                                onclick="copySingleSlotWord('${safeWord}', '${tierKey}')" 
+                                class="px-3 py-1 rounded-full border text-xs font-medium transition-all active:scale-95 ${cfg.wordPillBg}"
+                                title="Click to copy '${word.replace(/"/g, '&quot;')}'"
+                            >
+                                ${word}
+                            </button>
+                        `;
+                    }).join('')
+                    : `<span class="text-xs text-slate-500 italic">None in answers.json</span>`;
+
+                const loadMorePillsHTML = remainingCount > 0
+                    ? `
+                        <button
+                            type="button"
+                            onclick="loadMoreSlotWords('${safeTierKey}')"
+                            class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-sky-300 border border-sky-400/30 text-xs font-semibold transition-all active:scale-95"
+                            title="Load ${Math.min(SLOT_WORDS_PAGE_SIZE, remainingCount)} more ${tierKey} words"
+                        >
+                            +${Math.min(SLOT_WORDS_PAGE_SIZE, remainingCount)} More
+                        </button>
+                        ${remainingCount > SLOT_WORDS_PAGE_SIZE ? `
+                            <button
+                                type="button"
+                                onclick="showAllSlotWords('${safeTierKey}')"
+                                class="px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10 text-[11px] font-medium transition-all active:scale-95"
+                                title="Show all ${entries.length} ${tierKey} words"
+                            >
+                                Show All (${entries.length})
+                            </button>
+                        ` : ''}
+                    `
+                    : '';
+
+                return `
+                    <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-4 flex flex-col justify-between space-y-3 backdrop-blur-md hover:bg-white/[0.06] transition-colors">
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-display font-bold ${cfg.accentColor} flex items-center gap-1.5">
+                                    <i class="fa-solid ${cfg.icon}"></i>
+                                    <span>${cfg.label}</span>
+                                </span>
+                                <span class="text-[11px] font-mono text-slate-400">${cfg.pointsLabel} • ${visibleEntries.length}/${entries.length}</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto pr-1">
+                                ${pillsHTML}
+                                ${loadMorePillsHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copySingleSlotWord(word, tierKey) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = word;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            playRaritySound(tierKey);
+            showToast(`Copied ${tierKey}: "${word}"`);
+        }
+
+        /********************************************************************
+         * CONVERT QUESTION OBJECTS FROM answers.json TO CARDS & SLOTS
+         ********************************************************************/
+        function convertQuestionObjToCards(qObj) {
+            const cards = [];
+            RARITY_ORDER.forEach(tierKey => {
+                const tierList = qObj.rarities?.[tierKey] || [];
+                tierList.forEach((ansObj, idx) => {
+                    cards.push({
+                        id: `${qObj.date}-Q${qObj.question_number}-${tierKey.replace(/\s+/g, '_')}-${idx}`,
+                        question: qObj.question_text,
+                        answerTitle: ansObj.answer,
+                        explanation: `${tierKey} answer worth ${ansObj.points} points (Date: ${qObj.date}, Question #${qObj.question_number}).`,
+                        rarity: tierKey,
+                        category: `${qObj.date} • Q#${qObj.question_number}`,
+                        sourceApi: `./answers.json (${qObj.date})`,
+                        sourceUrl: '',
+                        knowledgePower: ansObj.points
+                    });
+                });
+            });
+            return cards;
+        }
+
+        function displayQuestionSet(questionObjList, titleLabel, showPopup = false) {
+            const startTime = performance.now();
+            const allCards = [];
+            const combinedSlotWords = {};
+            RARITY_ORDER.forEach(tier => { combinedSlotWords[tier] = []; });
+
+            questionObjList.forEach(qObj => {
+                RARITY_ORDER.forEach(tier => {
+                    const list = qObj.rarities?.[tier] || [];
+                    combinedSlotWords[tier].push(...list);
+                });
+
+                allCards.push(...convertQuestionObjToCards(qObj));
+            });
+
+            currentAnswers = allCards;
+            currentPromptText = titleLabel;
+            currentSourceLabel = './answers.json';
+            lastLatencyMs = Math.max(1, Math.round(performance.now() - startTime));
+
+            mainGridVisibleLimit = MAIN_GRID_PAGE_SIZE;
+            popupVisibleLimit = POPUP_GRID_PAGE_SIZE;
+            resetSlotVisibleLimits();
+
+            renderRarityWordSlots(currentPromptText, combinedSlotWords);
+            updateTelemetry(`${titleLabel} (${allCards.length} Answers)`, currentSourceLabel, `${lastLatencyMs}ms`);
+            updateRarityCounts();
+            renderAnswersGrid();
+            playRaritySound('One in a Krillion');
+
+            if (showPopup) {
+                openSearchPopupModal(currentPromptText, currentSourceLabel, lastLatencyMs);
+            }
+        }
+
+        function showAllKrillionDirectory() {
+            if (flattenedQuestions.length === 0) return;
+            displayQuestionSet(flattenedQuestions, `All ${flattenedQuestions.length} Prompts in answers.json`, false);
+        }
+
+        /********************************************************************
+         * SEARCH ENGINE FOR ./answers.json (QUESTIONS & ANSWERS)
+         ********************************************************************/
+        function handleSearchSubmit(e) {
+            e.preventDefault();
+            const query = document.getElementById('questionInput').value.trim();
+            if (!query) return;
+            executeQuestionSearch(query, false, true);
+        }
+
+        function scrollToResultsSection() {
+            const heroEl = document.getElementById('heroSection');
+            const slotsEl = document.getElementById('quickWordSlotsSection');
+            const target = slotsEl || heroEl || document.getElementById('answersGrid');
+            if (!target) return;
+
+            const rect = target.getBoundingClientRect();
+            const stickyHeaderOffset = 96;
+
+            if (rect.top < stickyHeaderOffset || rect.bottom > window.innerHeight) {
+                const targetTop = Math.max(0, window.pageYOffset + rect.top - stickyHeaderOffset);
+                window.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+        }
+
+        function executeQuestionSearch(query, showPopup = false, shouldScroll = true) {
+            const qLower = query.toLowerCase().trim();
+            const queryTokens = qLower.split(/\s+/).filter(w => w.length > 1);
+
+            let bestQuestion = null;
+            let bestScore = 0;
+
+            flattenedQuestions.forEach(qObj => {
+                let score = 0;
+                const qTextLower = qObj.question_text.toLowerCase();
+
+                if (qTextLower === qLower) {
+                    score += 500;
+                } else if (qTextLower.includes(qLower)) {
+                    score += 200;
+                }
+
+                queryTokens.forEach(token => {
+                    if (qTextLower.includes(token)) {
+                        score += 35;
+                    }
+                });
+
+                RARITY_ORDER.forEach(tier => {
+                    (qObj.rarities?.[tier] || []).forEach(ansObj => {
+                        const ansLower = ansObj.answer.toLowerCase();
+                        if (ansLower === qLower) {
+                            score += 180;
+                        } else if (qLower.length >= 3 && ansLower.includes(qLower)) {
+                            score += 40;
+                        }
+                    });
+                });
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestQuestion = qObj;
+                }
+            });
+
+            if (bestQuestion) {
+                displayQuestionSet([bestQuestion], bestQuestion.question_text, showPopup);
+            } else {
+                showToast(`No prompt matching "${query}" found in answers.json. Showing closest prompt.`, true);
+                if (flattenedQuestions.length > 0) {
+                    displayQuestionSet([flattenedQuestions[0]], flattenedQuestions[0].question_text, showPopup);
+                }
+            }
+
+            if (shouldScroll) {
+                scrollToResultsSection();
+            }
+        }
+
+        /********************************************************************
+         * DATABASE SEARCH RESULTS POPUP MODAL LOGIC
+         ********************************************************************/
+        function openSearchPopupModal(queryTitle, sourceLabel, elapsedMs) {
+            popupFilter = 'ALL';
+            popupVisibleLimit = POPUP_GRID_PAGE_SIZE;
+            document.getElementById('popupQuestionTitle').textContent = queryTitle;
+            document.getElementById('popupMetaBadge').textContent = `${currentAnswers.length} Answers (${elapsedMs}ms)`;
+            document.getElementById('popupSourceLabel').textContent = `Source: ${sourceLabel}`;
+
+            updatePopupRarityCounts();
+            renderPopupResults();
+
+            document.getElementById('searchPopupModal').classList.remove('hidden');
+        }
+
+        function closeSearchPopupModal() {
+            document.getElementById('searchPopupModal').classList.add('hidden');
+        }
+
+        function updatePopupRarityCounts() {
+            const counts = { ALL: currentAnswers.length };
+            RARITY_ORDER.forEach(r => { counts[r] = 0; });
+
+            currentAnswers.forEach(item => {
+                if (counts[item.rarity] !== undefined) {
+                    counts[item.rarity]++;
+                }
+            });
+
+            Object.keys(counts).forEach(key => {
+                const el = document.getElementById(`popup-count-${key}`);
+                if (el) el.textContent = counts[key];
+            });
+        }
+
+        function filterPopupRarity(rarityKey) {
+            popupFilter = rarityKey;
+            popupVisibleLimit = POPUP_GRID_PAGE_SIZE;
+            document.querySelectorAll('.popup-filter-pill').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-white/60');
+            });
+            const activeBtn = document.getElementById(`popup-filter-${rarityKey}`);
+            if (activeBtn) {
+                activeBtn.classList.add('ring-2', 'ring-white/60');
+            }
+            if (rarityKey !== 'ALL') {
+                playRaritySound(rarityKey);
+            }
+            renderPopupResults();
+        }
+
+        function loadMorePopupCards() {
+            popupVisibleLimit += POPUP_GRID_PAGE_SIZE;
+            renderPopupResults();
+        }
+
+        function showAllPopupCards() {
+            const filtered = popupFilter === 'ALL'
+                ? currentAnswers
+                : currentAnswers.filter(a => a.rarity === popupFilter);
+            popupVisibleLimit = Math.max(filtered.length, POPUP_GRID_PAGE_SIZE);
+            renderPopupResults();
+        }
+
+        function createCompactPopupCardHTML(item) {
+            const cfg = RARITY_CONFIG[item.rarity] || RARITY_CONFIG["Plankton"];
+            const isSaved = savedVault.some(v => v.id === item.id);
+            const safeId = item.id.replace(/'/g, "\\'");
+
+            return `
+                <div class="rounded-2xl bg-white/[0.04] backdrop-blur-md ${cfg.cardClass} px-4 py-3 flex items-center justify-between gap-2.5 hover:bg-white/[0.08] transition-colors">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${cfg.badgeBg}">
+                                <i class="fa-solid ${cfg.icon} text-[9px]"></i>
+                                <span>${cfg.label}</span>
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-400">${item.knowledgePower} pts</span>
+                        </div>
+                        <div class="font-display font-bold text-sm text-white truncate" title="${item.answerTitle.replace(/"/g, '&quot;')}">
+                            ${item.answerTitle}
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="copyAnswerToClipboard('${safeId}')" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 text-xs flex items-center justify-center border border-white/10 transition-colors" title="Copy Answer">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        <button onclick="toggleSaveToVault('${safeId}')" class="w-8 h-8 rounded-full ${isSaved ? 'bg-amber-400 text-slate-950 font-bold' : 'bg-white/5 hover:bg-white/15 text-amber-300 border border-white/10'} text-xs flex items-center justify-center transition-colors" title="${isSaved ? 'Vaulted' : 'Collect'}">
+                            <i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPopupResults() {
+            const container = document.getElementById('popupResultsContainer');
+            const filtered = popupFilter === 'ALL'
+                ? currentAnswers
+                : currentAnswers.filter(a => a.rarity === popupFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-10 text-center space-y-2">
+                        <i class="fa-solid fa-magnifying-glass text-2xl text-slate-600"></i>
+                        <h4 class="font-display font-bold text-sm text-white">No "${popupFilter}" answers for this prompt</h4>
+                        <button onclick="filterPopupRarity('ALL')" class="px-4 py-1.5 rounded-full bg-white text-slate-950 text-xs font-bold">
+                            Show All Rarities
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const visibleItems = filtered.slice(0, popupVisibleLimit);
+            const remainingCount = Math.max(0, filtered.length - visibleItems.length);
+            const nextBatchCount = Math.min(POPUP_GRID_PAGE_SIZE, remainingCount);
+
+            const loadMoreFooterHTML = remainingCount > 0
+                ? `
+                    <div class="col-span-full mt-2 rounded-2xl bg-white/[0.03] border border-white/10 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 backdrop-blur-md">
+                        <div class="flex items-center gap-2 text-xs text-slate-300">
+                            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                            <span>Showing <strong class="text-white">${visibleItems.length}</strong> of <strong class="text-white">${filtered.length}</strong> answers</span>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                                type="button"
+                                onclick="loadMorePopupCards()"
+                                class="px-4 py-2 rounded-full bg-white text-slate-950 hover:bg-slate-200 font-display font-bold text-xs shadow-md transition-all active:scale-95 flex items-center gap-1.5"
+                            >
+                                <i class="fa-solid fa-plus text-[10px]"></i>
+                                <span>Load More (+${nextBatchCount})</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick="showAllPopupCards()"
+                                class="px-4 py-2 rounded-full bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-medium text-xs transition-all active:scale-95"
+                            >
+                                Show All (${filtered.length})
+                            </button>
+                        </div>
+                    </div>
+                `
+                : '';
+
+            container.innerHTML = visibleItems.map(item => createCompactPopupCardHTML(item)).join('') + loadMoreFooterHTML;
+        }
+
+        function copyAllPopupResults() {
+            if (currentAnswers.length === 0) return;
+            const summaryLines = currentAnswers.map(item => 
+                `[${item.rarity} - ${item.knowledgePower} pts] ${item.answerTitle}`
+            ).join('\n');
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = `KrillBot answers.json Results (${currentPromptText}):\n${summaryLines}`;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast(`Copied all ${currentAnswers.length} answers to clipboard!`);
+        }
+
+        /********************************************************************
+         * RENDERING & FILTERING
+         ********************************************************************/
+        function updateTelemetry(queryTitle, sourceLabel, latencyLabel) {
+            const bar = document.getElementById('telemetryBar');
+            bar.classList.remove('hidden');
+            document.getElementById('activeQueryTitle').textContent = queryTitle;
+            document.getElementById('telemetrySource').textContent = `File: ${sourceLabel}`;
+            document.getElementById('telemetryLatency').textContent = `Lookup: ${latencyLabel}`;
+        }
+
+        function updateRarityCounts() {
+            const counts = { ALL: currentAnswers.length };
+            RARITY_ORDER.forEach(r => { counts[r] = 0; });
+
+            currentAnswers.forEach(item => {
+                if (counts[item.rarity] !== undefined) {
+                    counts[item.rarity]++;
+                }
+            });
+
+            Object.keys(counts).forEach(key => {
+                const el = document.getElementById(`count-${key}`);
+                if (el) el.textContent = counts[key];
+            });
+        }
+
+        function filterByRarity(rarityKey) {
+            currentFilter = rarityKey;
+            mainGridVisibleLimit = MAIN_GRID_PAGE_SIZE;
+            document.querySelectorAll('.rarity-filter-btn').forEach(btn => {
+                btn.classList.remove('border-white/30', 'bg-white/[0.10]');
+                btn.classList.add('border-white/10', 'bg-white/[0.03]');
+            });
+            const activeBtn = document.getElementById(`filter-${rarityKey}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-white/10', 'bg-white/[0.03]');
+                activeBtn.classList.add('border-white/30', 'bg-white/[0.10]');
+            }
+            if (rarityKey !== 'ALL') {
+                playRaritySound(rarityKey);
+            }
+            renderAnswersGrid();
+        }
+
+        function loadMoreMainGridCards() {
+            mainGridVisibleLimit += MAIN_GRID_PAGE_SIZE;
+            renderAnswersGrid();
+        }
+
+        function showAllMainGridCards() {
+            const filtered = currentFilter === 'ALL'
+                ? currentAnswers
+                : currentAnswers.filter(a => a.rarity === currentFilter);
+            mainGridVisibleLimit = Math.max(filtered.length, MAIN_GRID_PAGE_SIZE);
+            renderAnswersGrid();
+        }
+
+        function createAnswerCardHTML(item) {
+            const cfg = RARITY_CONFIG[item.rarity] || RARITY_CONFIG["Plankton"];
+            const isSaved = savedVault.some(v => v.id === item.id);
+            const safeId = item.id.replace(/'/g, "\\'");
+
+            return `
+                <article class="rounded-3xl bg-white/[0.03] backdrop-blur-md ${cfg.cardClass} p-5 sm:p-6 flex flex-col justify-between transition-all duration-300 hover:bg-white/[0.06] hover:-translate-y-1 group">
+                    <div class="space-y-3.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${cfg.badgeBg}">
+                                <i class="fa-solid ${cfg.icon} text-[11px]"></i>
+                                <span>${cfg.label}</span>
+                            </span>
+
+                            <div class="flex items-center gap-1.5 text-xs font-mono text-slate-400">
+                                <span class="font-bold text-white">${item.knowledgePower}</span>
+                                <span class="text-[10px] text-slate-500">PTS</span>
+                            </div>
+                        </div>
+
+                        <h4 class="font-display font-extrabold text-xl text-white leading-snug group-hover:text-sky-300 transition-colors pt-1">
+                            ${item.answerTitle}
+                        </h4>
+
+                        <div class="text-xs text-slate-400 line-clamp-2">
+                            "${item.question}"
+                        </div>
+                    </div>
+
+                    <div class="pt-4 mt-4 border-t border-white/10 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-500 font-mono truncate">${item.category}</span>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="copyAnswerToClipboard('${safeId}')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 text-xs flex items-center gap-1.5 transition-colors" title="Copy Answer Word">
+                                <i class="fa-regular fa-copy text-[11px]"></i>
+                                <span>Copy</span>
+                            </button>
+                            <button onclick="toggleSaveToVault('${safeId}')" class="px-3 py-1.5 rounded-full ${isSaved ? 'bg-amber-400 text-slate-950 font-bold' : 'bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10'} text-xs flex items-center gap-1.5 transition-colors">
+                                <i class="fa-${isSaved ? 'solid' : 'regular'} fa-bookmark text-[11px]"></i>
+                                <span>${isSaved ? 'Saved' : 'Save'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderAnswersGrid() {
+            const grid = document.getElementById('answersGrid');
+            const loadMoreContainer = document.getElementById('answersGridLoadMoreContainer');
+            const filtered = currentFilter === 'ALL'
+                ? currentAnswers
+                : currentAnswers.filter(a => a.rarity === currentFilter);
+
+            if (filtered.length === 0) {
+                if (loadMoreContainer) {
+                    loadMoreContainer.classList.add('hidden');
+                    loadMoreContainer.innerHTML = '';
+                }
+                grid.innerHTML = `
+                    <div class="col-span-full rounded-3xl bg-white/[0.03] border border-white/10 p-12 text-center space-y-3 backdrop-blur-md">
+                        <i class="fa-solid fa-box-open text-3xl text-slate-600"></i>
+                        <h4 class="font-display font-bold text-lg text-white">No "${currentFilter}" answers for this prompt</h4>
+                        <p class="text-sm text-slate-400">Select "All Tiers" or choose another prompt from answers.json.</p>
+                        <button onclick="filterByRarity('ALL')" class="px-5 py-2 rounded-full bg-white text-slate-950 text-xs font-bold">
+                            Show All Rarities
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const visibleItems = filtered.slice(0, mainGridVisibleLimit);
+            const remainingCount = Math.max(0, filtered.length - visibleItems.length);
+            const nextBatchCount = Math.min(MAIN_GRID_PAGE_SIZE, remainingCount);
+
+            grid.innerHTML = visibleItems.map(item => createAnswerCardHTML(item)).join('');
+
+            if (loadMoreContainer) {
+                if (remainingCount > 0) {
+                    loadMoreContainer.classList.remove('hidden');
+                    loadMoreContainer.innerHTML = `
+                        <div class="rounded-3xl bg-white/[0.03] backdrop-blur-2xl border border-white/10 p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                            <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-300">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span>Showing <strong class="text-white font-bold">${visibleItems.length}</strong> of <strong class="text-white font-bold">${filtered.length}</strong> answers</span>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                                <button
+                                    type="button"
+                                    onclick="loadMoreMainGridCards()"
+                                    class="px-5 py-2.5 rounded-full bg-white text-slate-950 hover:bg-slate-200 font-display font-bold text-xs sm:text-sm shadow-lg transition-all active:scale-95 flex items-center gap-2"
+                                >
+                                    <i class="fa-solid fa-plus text-xs"></i>
+                                    <span>Load More (+${nextBatchCount})</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="showAllMainGridCards()"
+                                    class="px-5 py-2.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 font-medium text-xs sm:text-sm transition-all active:scale-95"
+                                >
+                                    Show All (${filtered.length})
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    loadMoreContainer.classList.add('hidden');
+                    loadMoreContainer.innerHTML = '';
+                }
+            }
+        }
+
+        /********************************************************************
+         * RANDOM ANSWER ROLLER FROM answers.json
+         ********************************************************************/
+        function rollGachaAnswer() {
+            if (currentAnswers.length === 0) {
+                showToast("Select a prompt from answers.json first!", true);
+                return;
+            }
+
+            const match = currentAnswers[Math.floor(Math.random() * currentAnswers.length)];
+            playRaritySound(match.rarity);
+
+            const container = document.getElementById('gachaResultContainer');
+            container.innerHTML = createAnswerCardHTML(match);
+            document.getElementById('gachaModal').classList.remove('hidden');
+        }
+
+        function closeGachaModal() {
+            document.getElementById('gachaModal').classList.add('hidden');
+        }
+
+        /********************************************************************
+         * CLIPBOARD & VAULT COLLECTION SYSTEM
+         ********************************************************************/
+        function copyAnswerToClipboard(id) {
+            const item = currentAnswers.find(a => a.id === id) || savedVault.find(a => a.id === id);
+            if (!item) return;
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = item.answerTitle;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast(`Copied "${item.answerTitle}" (${item.rarity} - ${item.knowledgePower} pts)!`);
+        }
+
+        function toggleSaveToVault(id) {
+            const existingIdx = savedVault.findIndex(v => v.id === id);
+            if (existingIdx > -1) {
+                savedVault.splice(existingIdx, 1);
+                showToast("Removed answer from your Rarity Vault.");
+            } else {
+                const item = currentAnswers.find(a => a.id === id);
+                if (item) {
+                    savedVault.unshift(item);
+                    playRaritySound(item.rarity);
+                    showToast(`Saved "${item.answerTitle}" (${item.rarity}) to Vault!`);
+                }
+            }
+            document.getElementById('vaultCountBadge').textContent = savedVault.length;
+            renderAnswersGrid();
+            renderPopupResults();
+            renderVaultContent();
+        }
+
+        function openVaultModal() {
+            renderVaultContent();
+            document.getElementById('vaultModal').classList.remove('hidden');
+        }
+
+        function closeVaultModal() {
+            document.getElementById('vaultModal').classList.add('hidden');
+        }
+
+        function clearVault() {
+            savedVault = [];
+            document.getElementById('vaultCountBadge').textContent = '0';
+            renderVaultContent();
+            renderAnswersGrid();
+            showToast("Cleared Rarity Vault.");
+        }
+
+        function renderVaultContent() {
+            const container = document.getElementById('vaultContent');
+            if (savedVault.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-12 text-center space-y-2">
+                        <i class="fa-solid fa-box-open text-3xl text-slate-600"></i>
+                        <h4 class="font-display font-bold text-lg text-white">Your Rarity Vault is Empty</h4>
+                        <p class="text-xs text-slate-400">Click "Save" on any answer card to bookmark it here.</p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = savedVault.map(item => createAnswerCardHTML(item)).join('');
+        }
+
+        /********************************************************************
+         * KRILLBOT LIVE MODE — HIGH-ACCURACY MULTI-FONT LETTER SCANNER (v2)
+         * Engineered specifically from Krillion's actual prompt typography:
+         *  1. Multi-Font 12x14 Continuous-Value NCC Glyph Template Bank:
+         *     - Calibrated Krillion Pixel/Monospace bitmap templates
+         *     - Dynamically rasterized Pixelify Sans, JetBrains Mono & IBM Plex Mono
+         *     - Covers A-Z, a-z, 0-9 (slashed 0), and full punctuation
+         *  2. Adaptive Grayscale Ink Extraction + Anti-Fish Saturation Filter:
+         *     - Ignores red/pink swimming fish & blue bubbles crossing the prompt
+         *     - Preserves anti-aliased strokes and separates tight letters
+         *  3. Exact Dark Navy Prompt Box Boundary Clamping:
+         *     - Expands from the slate-blue footer / pink header anchors until
+         *       the dark navy prompt panel edge so long 2–3 line prompts never clip
+         *  4. Dot-Merging for 'i'/'j', Valley-Based Touching-Letter Splitting,
+         *     Bimodal Space Detection, and Word + Multi-Candidate Alignment!
+         ********************************************************************/
+        let liveMediaStream = null;
+        let liveScanTimer = null;
+        let liveLastMatchedPrompt = "";
+        let livePendingPrompt = "";
+        let livePendingStreak = 0;
+        let lockedPromptRegion = null;
+        let promptTemplatesCache = [];
+        let multiFontGlyphBank = []; // Array of 12x14 zero-mean unit-variance templates
+        let glyphBankBuiltWithWebFonts = false;
+
+        const GLYPH_W = 12;
+        const GLYPH_H = 14;
+        const GLYPH_LEN = GLYPH_W * GLYPH_H;
+
+        const offscreenFrameCanvas = document.createElement('canvas');
+        const offscreenFrameCtx = offscreenFrameCanvas.getContext('2d', { willReadFrequently: true });
+
+        // Reusable offscreen canvas for rasterizing multi-font character templates
+        const fontRasterCanvas = document.createElement('canvas');
+        fontRasterCanvas.width = 48;
+        fontRasterCanvas.height = 48;
+        const fontRasterCtx = fontRasterCanvas.getContext('2d', { willReadFrequently: true });
+
+        // Character set matching Krillion prompts + numbers + common symbols seen in video
+        const SCANNER_CHARSET =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+            "abcdefghijklmnopqrstuvwxyz" +
+            "0123456789" +
+            "-'\"()?,.:/&";
+
+        // Hand-calibrated Krillion Monospace/Pixel Fallback Bitmap (7x9) with serifed i/l,
+        // double-story a, curved t/f/r, and full digits 0-9 (with slashed 0)
+        const KRILLION_BITMAP_7X9 = {
+            'A': ["0011100","0110110","1100011","1100011","1111111","1100011","1100011","0000000","0000000"],
+            'B': ["1111110","1100011","1100011","1111110","1100011","1100011","1111110","0000000","0000000"],
+            'C': ["0111110","1100011","1100000","1100000","1100000","1100011","0111110","0000000","0000000"],
+            'D': ["1111100","1100110","1100011","1100011","1100011","1100110","1111100","0000000","0000000"],
+            'E': ["1111111","1100000","1100000","1111110","1100000","1100000","1111111","0000000","0000000"],
+            'F': ["1111111","1100000","1100000","1111110","1100000","1100000","1100000","0000000","0000000"],
+            'G': ["0111110","1100011","1100000","1101111","1100011","1100011","0111110","0000000","0000000"],
+            'H': ["1100011","1100011","1100011","1111111","1100011","1100011","1100011","0000000","0000000"],
+            'I': ["0111110","0001100","0001100","0001100","0001100","0001100","0111110","0000000","0000000"],
+            'J': ["0011111","0000110","0000110","0000110","1100110","1100110","0111100","0000000","0000000"],
+            'K': ["1100011","1100110","1101100","1111000","1101100","1100110","1100011","0000000","0000000"],
+            'L': ["1100000","1100000","1100000","1100000","1100000","1100000","1111111","0000000","0000000"],
+            'M': ["1100011","1110111","1111111","1101011","1100011","1100011","1100011","0000000","0000000"],
+            'N': ["1100011","1110011","1111011","1101111","1100111","1100011","1100011","0000000","0000000"],
+            'O': ["0111110","1100011","1100011","1100011","1100011","1100011","0111110","0000000","0000000"],
+            'P': ["1111110","1100011","1100011","1111110","1100000","1100000","1100000","0000000","0000000"],
+            'Q': ["0111110","1100011","1100011","1100011","1101111","1100110","0111101","0000000","0000000"],
+            'R': ["1111110","1100011","1100011","1111110","1101100","1100110","1100011","0000000","0000000"],
+            'S': ["0111110","1100011","1100000","0111110","0000011","1100011","0111110","0000000","0000000"],
+            'T': ["1111111","0001100","0001100","0001100","0001100","0001100","0001100","0000000","0000000"],
+            'U': ["1100011","1100011","1100011","1100011","1100011","1100011","0111110","0000000","0000000"],
+            'V': ["1100011","1100011","1100011","1100011","1100011","0110110","0011100","0000000","0000000"],
+            'W': ["1100011","1100011","1100011","1101011","1111111","1110111","1100011","0000000","0000000"],
+            'X': ["1100011","1100011","0110110","0011100","0110110","1100011","1100011","0000000","0000000"],
+            'Y': ["1100011","1100011","0110110","0011100","0001100","0001100","0001100","0000000","0000000"],
+            'Z': ["1111111","0000011","0000110","0001100","0011000","0110000","1111111","0000000","0000000"],
+            'a': ["0000000","0000000","0111110","0000011","0111111","1100011","0111111","0000000","0000000"],
+            'b': ["1100000","1100000","1111110","1100011","1100011","1100011","1111110","0000000","0000000"],
+            'c': ["0000000","0000000","0111110","1100011","1100000","1100011","0111110","0000000","0000000"],
+            'd': ["0000011","0000011","0111111","1100011","1100011","1100011","0111111","0000000","0000000"],
+            'e': ["0000000","0000000","0111110","1100011","1111111","1100000","0111110","0000000","0000000"],
+            'f': ["0011110","0110000","1111100","0110000","0110000","0110000","0110000","0000000","0000000"],
+            'g': ["0000000","0000000","0111111","1100011","1100011","0111111","0000011","1100011","0111110"],
+            'h': ["1100000","1100000","1111110","1100011","1100011","1100011","1100011","0000000","0000000"],
+            'i': ["0001100","0000000","0111100","0001100","0001100","0001100","0111110","0000000","0000000"],
+            'j': ["0000110","0000000","0011110","0000110","0000110","0000110","1100110","1100110","0111100"],
+            'k': ["1100000","1100000","1100110","1101100","1111000","1101100","1100110","0000000","0000000"],
+            'l': ["0111100","0001100","0001100","0001100","0001100","0001100","0111110","0000000","0000000"],
+            'm': ["0000000","0000000","1110110","1111111","1101011","1101011","1100011","0000000","0000000"],
+            'n': ["0000000","0000000","1111110","1100011","1100011","1100011","1100011","0000000","0000000"],
+            'o': ["0000000","0000000","0111110","1100011","1100011","1100011","0111110","0000000","0000000"],
+            'p': ["0000000","0000000","1111110","1100011","1100011","1111110","1100000","1100000","1100000"],
+            'q': ["0000000","0000000","0111111","1100011","1100011","0111111","0000011","0000011","0000011"],
+            'r': ["0000000","0000000","1101110","1110011","1100000","1100000","1100000","0000000","0000000"],
+            's': ["0000000","0000000","0111110","1100000","0111110","0000011","1111110","0000000","0000000"],
+            't': ["0011000","0011000","1111110","0011000","0011000","0011011","0001110","0000000","0000000"],
+            'u': ["0000000","0000000","1100011","1100011","1100011","1100011","0111111","0000000","0000000"],
+            'v': ["0000000","0000000","1100011","1100011","1100011","0110110","0011100","0000000","0000000"],
+            'w': ["0000000","0000000","1100011","1101011","1101011","1111111","0110110","0000000","0000000"],
+            'x': ["0000000","0000000","1100011","0110110","0011100","0110110","1100011","0000000","0000000"],
+            'y': ["0000000","0000000","1100011","1100011","1100011","0111111","0000011","1100011","0111110"],
+            'z': ["0000000","0000000","1111111","0000110","0011100","0110000","1111111","0000000","0000000"],
+            '0': ["0111110","1100111","1101011","1110011","1100011","1100011","0111110","0000000","0000000"],
+            '1': ["0001100","0011100","0111100","0001100","0001100","0001100","0111110","0000000","0000000"],
+            '2': ["0111110","1100011","0000011","0011110","0110000","1100000","1111111","0000000","0000000"],
+            '3': ["0111110","1100011","0000011","0011110","0000011","1100011","0111110","0000000","0000000"],
+            '4': ["0001110","0011110","0110110","1100110","1111111","0000110","0000110","0000000","0000000"],
+            '5': ["1111111","1100000","1111110","0000011","0000011","1100011","0111110","0000000","0000000"],
+            '6': ["0111110","1100000","1111110","1100011","1100011","1100011","0111110","0000000","0000000"],
+            '7': ["1111111","0000011","0000110","0001100","0011000","0011000","0011000","0000000","0000000"],
+            '8': ["0111110","1100011","1100011","0111110","1100011","1100011","0111110","0000000","0000000"],
+            '9': ["0111110","1100011","1100011","0111111","0000011","1100011","0111110","0000000","0000000"],
+            '-': ["0000000","0000000","0000000","1111111","0000000","0000000","0000000","0000000","0000000"],
+            '\'':["0011100","0011100","0001100","0000000","0000000","0000000","0000000","0000000","0000000"],
+            '"': ["0110110","0110110","0110110","0000000","0000000","0000000","0000000","0000000","0000000"],
+            '(': ["0001110","0011000","0110000","0110000","0110000","0011000","0001110","0000000","0000000"],
+            ')': ["0111000","0001100","0000110","0000110","0000110","0001100","0111000","0000000","0000000"],
+            '?': ["0111110","1100011","0000110","0001100","0001100","0000000","0001100","0000000","0000000"],
+            ',': ["0000000","0000000","0000000","0000000","0000000","0001100","0001100","0011000","0000000"],
+            '.': ["0000000","0000000","0000000","0000000","0000000","0011100","0011100","0000000","0000000"],
+            ':': ["0000000","0011100","0011100","0000000","0000000","0011100","0011100","0000000","0000000"],
+            '/': ["0000011","0000110","0001100","0011000","0110000","1100000","1000000","0000000","0000000"],
+            '&': ["0111000","1101100","0111000","1101101","1100110","1100110","0111011","0000000","0000000"]
+        };
+
+        /**
+         * Normalizes any raw 12x14 float grid into a zero-mean, unit-variance vector
+         * plus 4-band horizontal & vertical structural ink profiles for fast NCC matching.
+         */
+        function finalizeGlyphVector(rawVec, ch, fontTag, aspectRatio, hasAscender, hasDescender) {
+            let sum = 0;
+            for (let i = 0; i < GLYPH_LEN; i++) sum += rawVec[i];
+            const mean = sum / GLYPH_LEN;
+
+            let sqSum = 0;
+            const normVec = new Float32Array(GLYPH_LEN);
+            for (let i = 0; i < GLYPH_LEN; i++) {
+                const d = rawVec[i] - mean;
+                normVec[i] = d;
+                sqSum += d * d;
+            }
+            const mag = Math.sqrt(sqSum) || 1;
+            for (let i = 0; i < GLYPH_LEN; i++) normVec[i] /= mag;
+
+            // Compute 4 horizontal band densities (top, upper-mid, lower-mid, bottom)
+            const hProfile = new Float32Array(4);
+            for (let r = 0; r < GLYPH_H; r++) {
+                const band = Math.min(3, Math.floor((r / GLYPH_H) * 4));
+                let rowSum = 0;
+                for (let c = 0; c < GLYPH_W; c++) rowSum += rawVec[r * GLYPH_W + c];
+                hProfile[band] += rowSum / GLYPH_W;
+            }
+            for (let b = 0; b < 4; b++) hProfile[b] /= (GLYPH_H / 4);
+
+            // Compute 4 vertical band densities (left, mid-left, mid-right, right)
+            const vProfile = new Float32Array(4);
+            for (let c = 0; c < GLYPH_W; c++) {
+                const band = Math.min(3, Math.floor((c / GLYPH_W) * 4));
+                let colSum = 0;
+                for (let r = 0; r < GLYPH_H; r++) colSum += rawVec[r * GLYPH_W + c];
+                vProfile[band] += colSum / GLYPH_H;
+            }
+            for (let b = 0; b < 4; b++) vProfile[b] /= (GLYPH_W / 4);
+
+            const isNarrow = "ilI1'!().,:".includes(ch);
+            const isPunct = "-'\"()?,.:/&".includes(ch);
+            const isDigit = ch >= '0' && ch <= '9';
+
+            return {
+                ch,
+                fontTag,
+                normVec,
+                hProfile,
+                vProfile,
+                aspectRatio,
+                hasAscender,
+                hasDescender,
+                isNarrow,
+                isPunct,
+                isDigit,
+                density: mean
+            };
+        }
+
+        /**
+         * Rasterizes a character in a specified CSS font on an offscreen canvas,
+         * extracts its tight bounding box, and resamples with bilinear interpolation to 12x14.
+         */
+        function rasterizeFontGlyphTemplate(ch, cssFont, fontTag) {
+            const cw = fontRasterCanvas.width;
+            const chH = fontRasterCanvas.height;
+            fontRasterCtx.clearRect(0, 0, cw, chH);
+            fontRasterCtx.fillStyle = '#000000';
+            fontRasterCtx.fillRect(0, 0, cw, chH);
+
+            fontRasterCtx.fillStyle = '#ffffff';
+            fontRasterCtx.font = cssFont;
+            fontRasterCtx.textAlign = 'center';
+            fontRasterCtx.textBaseline = 'alphabetic';
+            const baselineY = 34;
+            fontRasterCtx.fillText(ch, cw / 2, baselineY);
+
+            const img = fontRasterCtx.getImageData(0, 0, cw, chH).data;
+
+            let minX = cw, maxX = -1, minY = chH, maxY = -1;
+            for (let y = 0; y < chH; y++) {
+                for (let x = 0; x < cw; x++) {
+                    const lum = img[(y * cw + x) * 4];
+                    if (lum >= 45) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            if (minX > maxX || minY > maxY) return null;
+
+            const boxW = maxX - minX + 1;
+            const boxH = maxY - minY + 1;
+
+            // Bilinear resample from [minX..maxX, minY..maxY] to [GLYPH_W x GLYPH_H]
+            const rawVec = new Float32Array(GLYPH_LEN);
+            for (let gr = 0; gr < GLYPH_H; gr++) {
+                const fy = minY + ((gr + 0.5) / GLYPH_H) * boxH - 0.5;
+                const y0 = Math.max(minY, Math.min(maxY, Math.floor(fy)));
+                const y1 = Math.max(minY, Math.min(maxY, y0 + 1));
+                const wy = Math.max(0, Math.min(1, fy - y0));
+
+                for (let gc = 0; gc < GLYPH_W; gc++) {
+                    const fx = minX + ((gc + 0.5) / GLYPH_W) * boxW - 0.5;
+                    const x0 = Math.max(minX, Math.min(maxX, Math.floor(fx)));
+                    const x1 = Math.max(minX, Math.min(maxX, x0 + 1));
+                    const wx = Math.max(0, Math.min(1, fx - x0));
+
+                    const v00 = img[(y0 * cw + x0) * 4] / 255;
+                    const v10 = img[(y0 * cw + x1) * 4] / 255;
+                    const v01 = img[(y1 * cw + x0) * 4] / 255;
+                    const v11 = img[(y1 * cw + x1) * 4] / 255;
+
+                    const top = v00 * (1 - wx) + v10 * wx;
+                    const bot = v01 * (1 - wx) + v11 * wx;
+                    rawVec[gr * GLYPH_W + gc] = top * (1 - wy) + bot * wy;
+                }
+            }
+
+            const ascenderSet = new Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789bdfhklti?()/'\"");
+            const descenderSet = new Set("gjpqy,");
+            const hasAscender = ascenderSet.has(ch);
+            const hasDescender = descenderSet.has(ch) || (maxY > baselineY + 2);
+
+            return finalizeGlyphVector(rawVec, ch, fontTag, boxW / Math.max(1, boxH), hasAscender, hasDescender);
+        }
+
+        /**
+         * Builds the Multi-Font 12x14 Glyph Template Bank covering:
+         *  1. Pixelify Sans (Bold) — matches Krillion's pixel-terminal prompt font
+         *  2. JetBrains Mono (Bold) — matches Krillion's crisp monospace serifs & curves
+         *  3. IBM Plex Mono (Bold) — matches wide geometric monospace terminals
+         *  4. Calibrated Krillion 7x9 Pixel Bitmap (upsampled smoothly to 12x14)
+         */
+        async function buildMultiFontGlyphBank() {
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+            } catch (e) {
+                // Proceed with available fonts
+            }
+
+            const bank = [];
+            const fontSpecs = [
+                { css: '700 28px "JetBrains Mono", monospace', tag: 'JetBrainsMono' },
+                { css: '700 28px "IBM Plex Mono", monospace', tag: 'IBMPlexMono' },
+                { css: '700 30px "Pixelify Sans", monospace', tag: 'PixelifySans' }
+            ];
+
+            for (let i = 0; i < SCANNER_CHARSET.length; i++) {
+                const ch = SCANNER_CHARSET[i];
+
+                // 1. Rasterized web-font templates
+                for (const spec of fontSpecs) {
+                    const tpl = rasterizeFontGlyphTemplate(ch, spec.css, spec.tag);
+                    if (tpl) bank.push(tpl);
+                }
+
+                // 2. Hand-calibrated Krillion Pixel Bitmap template
+                const rows9 = KRILLION_BITMAP_7X9[ch];
+                if (rows9) {
+                    let minR = 9, maxR = -1, minC = 7, maxC = -1;
+                    for (let r = 0; r < 9; r++) {
+                        for (let c = 0; c < 7; c++) {
+                            if (rows9[r][c] === '1') {
+                                if (r < minR) minR = r;
+                                if (r > maxR) maxR = r;
+                                if (c < minC) minC = c;
+                                if (c > maxC) maxC = c;
+                            }
+                        }
+                    }
+                    if (minR <= maxR && minC <= maxC) {
+                        const bh = maxR - minR + 1;
+                        const bw = maxC - minC + 1;
+                        const rawVec = new Float32Array(GLYPH_LEN);
+                        for (let gr = 0; gr < GLYPH_H; gr++) {
+                            const sr = minR + Math.min(bh - 1, Math.floor(((gr + 0.5) / GLYPH_H) * bh));
+                            for (let gc = 0; gc < GLYPH_W; gc++) {
+                                const sc = minC + Math.min(bw - 1, Math.floor(((gc + 0.5) / GLYPH_W) * bw));
+                                rawVec[gr * GLYPH_W + gc] = rows9[sr][sc] === '1' ? 1.0 : 0.0;
+                            }
+                        }
+                        const ascSet = new Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789bdfhklti?()/'\"");
+                        const descSet = new Set("gjpqy,");
+                        bank.push(finalizeGlyphVector(rawVec, ch, 'KrillionPixel', bw / Math.max(1, bh), ascSet.has(ch), descSet.has(ch)));
+                    }
+                }
+            }
+
+            multiFontGlyphBank = bank;
+            glyphBankBuiltWithWebFonts = true;
+
+            const statusEl = document.getElementById('liveFontBankStatus');
+            if (statusEl) {
+                statusEl.textContent = `${fontSpecs.length + 1}-Font Bank (${bank.length} templates)`;
+            }
+        }
+
+        /**
+         * Fast Levenshtein normalized string similarity (0.0 to 1.0)
+         */
+        function computeStringSimilarity(a, b) {
+            if (!a || !b) return 0;
+            if (a === b) return 1;
+            const lenA = a.length;
+            const lenB = b.length;
+            const maxLen = Math.max(lenA, lenB);
+            if (maxLen === 0) return 1;
+
+            const dp = new Uint16Array(lenB + 1);
+            for (let j = 0; j <= lenB; j++) dp[j] = j;
+
+            for (let i = 1; i <= lenA; i++) {
+                let prev = dp[0];
+                dp[0] = i;
+                const charA = a.charCodeAt(i - 1);
+                for (let j = 1; j <= lenB; j++) {
+                    const temp = dp[j];
+                    const cost = charA === b.charCodeAt(j - 1) ? 0 : 1;
+                    dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+                    prev = temp;
+                }
+            }
+            return Math.max(0, 1 - (dp[lenB] / maxLen));
+        }
+
+        // Pixel/monospace font confusion groups
+        const PIXEL_CONFUSION_GROUPS = [
+            "ceosag",
+            "ilt1f!j",
+            "mnwr",
+            "uvy",
+            "bdpq",
+            "khb",
+            "gqy9",
+            "sz2",
+            "o0qd"
+        ];
+
+        function getCharSubstitutionCost(chA, chB) {
+            if (chA === chB) return 0;
+            for (let g = 0; g < PIXEL_CONFUSION_GROUPS.length; g++) {
+                const grp = PIXEL_CONFUSION_GROUPS[g];
+                if (grp.includes(chA) && grp.includes(chB)) {
+                    return 0.25;
+                }
+            }
+            return 1.0;
+        }
+
+        function computeFuzzyLetterSimilarity(a, b) {
+            if (!a || !b) return 0;
+            if (a === b) return 1;
+            const lenA = a.length;
+            const lenB = b.length;
+            const maxLen = Math.max(lenA, lenB);
+            if (maxLen === 0) return 1;
+
+            const dp = new Float32Array(lenB + 1);
+            for (let j = 0; j <= lenB; j++) dp[j] = j;
+
+            for (let i = 1; i <= lenA; i++) {
+                let prev = dp[0];
+                dp[0] = i;
+                const chA = a[i - 1];
+                for (let j = 1; j <= lenB; j++) {
+                    const temp = dp[j];
+                    const cost = getCharSubstitutionCost(chA, b[j - 1]);
+                    dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+                    prev = temp;
+                }
+            }
+            return Math.max(0, 1 - (dp[lenB] / maxLen));
+        }
+
+        function computeNgramOverlapScore(scannedSubj, targetSubj) {
+            if (!scannedSubj || !targetSubj || scannedSubj.length < 3 || targetSubj.length < 3) return 0;
+            let hits = 0;
+            let total = 0;
+
+            for (let i = 0; i <= scannedSubj.length - 3; i++) {
+                total++;
+                const tri = scannedSubj.slice(i, i + 3);
+                if (targetSubj.includes(tri)) {
+                    hits += 1.0;
+                } else {
+                    const b1 = tri.slice(0, 2);
+                    const b2 = tri.slice(1, 3);
+                    if (targetSubj.includes(b1) || targetSubj.includes(b2)) {
+                        hits += 0.45;
+                    }
+                }
+            }
+            return total > 0 ? (hits / total) : 0;
+        }
+
+        /**
+         * Word-level fuzzy similarity: compares detected space-separated words
+         * against the target prompt's words so exact word matches boost accuracy.
+         */
+        function computeWordSetSimilarity(scannedWords, targetWords) {
+            if (!scannedWords.length || !targetWords.length) return 0;
+            let totalScore = 0;
+            let weightSum = 0;
+
+            for (const tw of targetWords) {
+                if (tw.length < 2) continue;
+                // Weight longer content words more heavily than "a" or "an"
+                const w = (tw === 'name' || tw === 'the' || tw === 'that' || tw === 'an') ? 0.5 : tw.length;
+                let bestW = 0;
+                for (const sw of scannedWords) {
+                    const sim = computeFuzzyLetterSimilarity(sw, tw);
+                    if (sim > bestW) bestW = sim;
+                }
+                totalScore += bestW * w;
+                weightSum += w;
+            }
+            return weightSum > 0 ? (totalScore / weightSum) : 0;
+        }
+
+        /**
+         * Pre-builds normalized prompt metadata for every question in ./answers.json
+         */
+        function buildPromptScannerTemplates() {
+            promptTemplatesCache = flattenedQuestions.map(qObj => {
+                const text = qObj.question_text;
+                const words = text.trim().split(/\s+/);
+                const nonSpaceChars = text.replace(/\s+/g, '').split('');
+                const normalizedLower = text.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const cleanWords = words.map(w => w.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean);
+
+                return {
+                    qObj,
+                    text,
+                    normalizedLower,
+                    cleanWords,
+                    charCount: nonSpaceChars.length,
+                    wordCount: words.length,
+                    nonSpaceChars
+                };
+            });
+        }
+
+        async function openKrillLiveMode() {
+            if (multiFontGlyphBank.length === 0) {
+                await buildMultiFontGlyphBank();
+            }
+            if (promptTemplatesCache.length === 0 && flattenedQuestions.length > 0) {
+                buildPromptScannerTemplates();
+            }
+            document.getElementById('krillLiveModal').classList.remove('hidden');
+        }
+
+        function closeKrillLiveMode() {
+            stopLiveScreenCapture();
+            document.getElementById('krillLiveModal').classList.add('hidden');
+        }
+
+        function toggleScannerPreview() {
+            const drawer = document.getElementById('liveVisionDrawer');
+            const label = document.getElementById('previewToggleLabel');
+            if (drawer.classList.contains('hidden')) {
+                drawer.classList.remove('hidden');
+                label.textContent = 'Hide Scanner Feed';
+            } else {
+                drawer.classList.add('hidden');
+                label.textContent = 'View Scanner Feed';
+            }
+        }
+
+        async function startLiveScreenCapture() {
+            try {
+                stopLiveScreenCapture();
+
+                if (multiFontGlyphBank.length === 0) {
+                    await buildMultiFontGlyphBank();
+                }
+
+                liveMediaStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        displaySurface: "monitor",
+                        cursor: "never"
+                    },
+                    audio: false
+                });
+
+                const videoEl = document.getElementById('liveScreenVideo');
+                videoEl.srcObject = liveMediaStream;
+                await videoEl.play();
+
+                document.getElementById('liveStatusText').textContent = 'Listening to your screen for Krillion prompts...';
+                document.getElementById('liveDetectedPrompt').textContent = 'Scanning screen...';
+                document.getElementById('liveShareBtn').innerHTML = '<i class="fa-solid fa-display"></i><span>Change Screen</span>';
+                document.getElementById('liveRescanBtn').classList.remove('hidden');
+
+                const videoTrack = liveMediaStream.getVideoTracks()[0];
+                if (videoTrack) {
+                    videoTrack.onended = () => {
+                        stopLiveScreenCapture();
+                        document.getElementById('liveStatusText').textContent = 'Screen sharing ended';
+                    };
+                }
+
+                liveScanTimer = setInterval(() => {
+                    scanCurrentScreenFrame();
+                }, 420);
+            } catch (err) {
+                console.warn('Screen capture cancelled or failed:', err);
+                document.getElementById('liveStatusText').textContent = 'Screen permission was cancelled';
+                showToast('Screen share cancelled. Click "Share Entire Screen" to try again.', true);
+            }
+        }
+
+        function stopLiveScreenCapture() {
+            if (liveScanTimer) {
+                clearInterval(liveScanTimer);
+                liveScanTimer = null;
+            }
+            if (liveMediaStream) {
+                liveMediaStream.getTracks().forEach(t => t.stop());
+                liveMediaStream = null;
+            }
+        }
+
+        function forceManualScan() {
+            liveLastMatchedPrompt = "";
+            livePendingPrompt = "";
+            livePendingStreak = 0;
+            lockedPromptRegion = null;
+            scanCurrentScreenFrame(true);
+        }
+
+        /**
+         * Checks whether a pixel belongs to Krillion's dark navy CRT prompt panel
+         */
+        function isDarkNavyPromptPanel(r, g, b) {
+            return (r < 54 && g < 68 && b >= 12 && b < 102 && (b - r) >= 4);
+        }
+
+        /**
+         * Expands from a detected anchor point inside the Krillion prompt box to find
+         * the exact left/right/top borders of the dark navy box so multi-line prompts
+         * are never clipped and ocean UI/fish outside the box are excluded.
+         */
+        function refinePromptBoxBounds(data, targetW, targetH, seedX, seedY, fMinX, fMaxX, fMinY, fMaxY, headerY) {
+            const footerW = Math.max(60, fMaxX - fMinX + 1);
+            const footerH = Math.max(6, fMaxY - fMinY + 1);
+            const probeY = Math.max(4, Math.min(targetH - 5, fMinY - Math.max(12, Math.round(footerH * 2.2))));
+
+            // Scan left from fMinX while inside dark navy panel (allowing white text pixels inside)
+            let boxLeft = fMinX;
+            let outsideRun = 0;
+            const maxLeft = Math.max(0, fMinX - Math.round(footerW * 0.35));
+            for (let x = fMinX; x >= maxLeft; x--) {
+                const idx = (probeY * targetW + x) * 4;
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                const isInside = isDarkNavyPromptPanel(r, g, b) || (r > 130 && g > 140 && b > 155);
+                if (isInside) {
+                    boxLeft = x;
+                    outsideRun = 0;
+                } else {
+                    outsideRun++;
+                    if (outsideRun >= 6) break;
+                }
+            }
+
+            // Scan right from fMaxX while inside dark navy panel
+            let boxRight = Math.min(targetW - 1, fMaxX + Math.round(footerW * 0.55));
+            outsideRun = 0;
+            const maxRight = Math.min(targetW - 1, fMinX + Math.round(footerW * 2.55));
+            for (let x = fMaxX; x <= maxRight; x++) {
+                const idx = (probeY * targetW + x) * 4;
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                const isInside = isDarkNavyPromptPanel(r, g, b) || (r > 130 && g > 140 && b > 155);
+                if (isInside) {
+                    boxRight = x;
+                    outsideRun = 0;
+                } else {
+                    outsideRun++;
+                    if (outsideRun >= 8) break;
+                }
+            }
+
+            // Top boundary: just below the pink "PROMPT X OF 7" header if found, else expand upward inside navy box
+            let boxTop;
+            if (headerY > 0 && (fMinY - headerY) >= 24 && (fMinY - headerY) <= 280) {
+                boxTop = Math.max(0, headerY + Math.round(footerH * 1.25));
+            } else {
+                const maxTop = Math.max(0, fMinY - Math.max(82, Math.round(footerH * 9.0)));
+                boxTop = maxTop;
+                const midX = Math.min(targetW - 1, Math.max(0, Math.round((boxLeft + boxRight) * 0.5)));
+                outsideRun = 0;
+                for (let y = fMinY - 4; y >= maxTop; y--) {
+                    const idx = (y * targetW + midX) * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    const isInside = isDarkNavyPromptPanel(r, g, b) || (r > 130 && g > 140 && b > 155);
+                    if (isInside) {
+                        boxTop = y;
+                        outsideRun = 0;
+                    } else {
+                        outsideRun++;
+                        if (outsideRun >= 6) break;
+                    }
+                }
+            }
+
+            const boxBottom = Math.max(boxTop + 16, fMinY - Math.max(3, Math.round(footerH * 0.40)));
+
+            // Apply small inward padding (2px) so rounded corners/edges don't leak in
+            const roiX1 = Math.max(0, boxLeft + 2);
+            const roiX2 = Math.min(targetW - 1, Math.max(roiX1 + 60, boxRight - 2));
+            const roiY1 = Math.max(0, boxTop);
+            const roiY2 = Math.min(targetH - 1, boxBottom);
+
+            return { roiX1, roiX2, roiY1, roiY2 };
+        }
+
+        /**
+         * Verifies that a candidate ROI has Krillion's signature horizontal CRT scanline texture
+         */
+        function hasKrillionScanlineTexture(data, targetW, roiX1, roiY1, roiW, roiH) {
+            const sampleCols = [
+                roiX1 + Math.floor(roiW * 0.12),
+                roiX1 + Math.floor(roiW * 0.50),
+                roiX1 + Math.floor(roiW * 0.88)
+            ];
+            let alternatingRows = 0;
+            let validSamples = 0;
+
+            for (const sx of sampleCols) {
+                if (sx < 0 || sx >= targetW) continue;
+                let prevDelta = 0;
+                for (let y = roiY1 + 2; y < roiY1 + roiH - 2; y++) {
+                    const idx0 = (y * targetW + sx) * 4;
+                    const idx1 = ((y + 1) * targetW + sx) * 4;
+                    const b0 = data[idx0 + 2];
+                    const b1 = data[idx1 + 2];
+                    if (data[idx0] < 60 && data[idx1] < 60 && b0 >= 10 && b0 < 98 && b1 >= 10 && b1 < 98) {
+                        const delta = b1 - b0;
+                        if (Math.abs(delta) >= 2) {
+                            validSamples++;
+                            if ((delta > 0 && prevDelta < 0) || (delta < 0 && prevDelta > 0)) {
+                                alternatingRows++;
+                            }
+                            prevDelta = delta;
+                        }
+                    }
+                }
+            }
+            return validSamples < 6 || (alternatingRows / Math.max(1, validSamples)) >= 0.22;
+        }
+
+        /**
+         * Adaptive Valley-Based Touching-Letter Splitter:
+         * Splits fused letters (like 'fi', 'll', 'ri', 'tt') at the deepest vertical ink valley
+         * near expected monospace pitch intervals.
+         */
+        function splitTouchingLettersAdaptive(colInkSums, x1, x2, estSingleW) {
+            const totalW = x2 - x1 + 1;
+            if (totalW < estSingleW * 1.42) {
+                return [[x1, x2]];
+            }
+
+            const numChars = Math.max(2, Math.round(totalW / estSingleW));
+            const boxes = [];
+            let currStart = x1;
+
+            for (let k = 1; k < numChars; k++) {
+                const idealCut = x1 + Math.round((k / numChars) * totalW);
+                const searchRadius = Math.max(2, Math.round(estSingleW * 0.30));
+                let bestCut = idealCut;
+                let bestScore = Infinity;
+
+                for (let cx = Math.max(currStart + 2, idealCut - searchRadius); cx <= Math.min(x2 - 2, idealCut + searchRadius); cx++) {
+                    // Combine column ink + small penalty for straying far from monospace pitch
+                    const distPenalty = Math.abs(cx - idealCut) * 0.12;
+                    const val = colInkSums[cx] + distPenalty;
+                    if (val < bestScore) {
+                        bestScore = val;
+                        bestCut = cx;
+                    }
+                }
+
+                boxes.push([currStart, bestCut]);
+                currStart = bestCut + 1;
+            }
+            if (currStart <= x2) {
+                boxes.push([currStart, x2]);
+            }
+            return boxes;
+        }
+
+        /**
+         * Decodes a single segmented glyph using our 12x14 Continuous-Value Multi-Font NCC Bank.
+         * Uses bilinear sampling from the adaptive grayscale ink map (0.0..1.0) + structural metrics
+         * (ascender/descender, aspect ratio, 4-band H/V profiles) to return top-5 letter candidates.
+         */
+        function decodeLetterMultiFontNCC(inkMap, roiW, x1, x2, lineY1, lineY2, refCapTop, baselineBottom) {
+            // Find tight ink bounding box inside [x1..x2, lineY1..lineY2]
+            let tightY1 = lineY2, tightY2 = lineY1;
+            let tightX1 = x2, tightX2 = x1;
+            let totalInk = 0;
+
+            for (let y = lineY1; y <= lineY2; y++) {
+                const rowOff = y * roiW;
+                for (let x = x1; x <= x2; x++) {
+                    const v = inkMap[rowOff + x];
+                    if (v >= 0.24) {
+                        totalInk += v;
+                        if (y < tightY1) tightY1 = y;
+                        if (y > tightY2) tightY2 = y;
+                        if (x < tightX1) tightX1 = x;
+                        if (x > tightX2) tightX2 = x;
+                    }
+                }
+            }
+
+            if (tightY1 > tightY2 || tightX1 > tightX2) {
+                tightY1 = lineY1; tightY2 = lineY2;
+                tightX1 = x1; tightX2 = x2;
+            }
+
+            const inkW = Math.max(1, tightX2 - tightX1 + 1);
+            const inkH = Math.max(1, tightY2 - tightY1 + 1);
+            const refH = Math.max(1, baselineBottom - refCapTop + 1);
+
+            const aspect = inkW / Math.max(1, inkH);
+            const topOffsetRatio = (tightY1 - refCapTop) / refH;
+            const bottomExtendRatio = (tightY2 - baselineBottom) / refH;
+            const heightRatio = inkH / refH;
+
+            const hasAscender = topOffsetRatio < 0.20 && heightRatio >= 0.68;
+            const hasDescender = bottomExtendRatio > 0.11;
+            const isNarrowBlob = aspect < 0.44;
+            const isTinyPunct = heightRatio < 0.42 && inkW < refH * 0.55;
+
+            // Bilinearly resample grayscale inkMap into 12x14 grid
+            const sampleRaw = new Float32Array(GLYPH_LEN);
+            let sum = 0;
+
+            for (let gr = 0; gr < GLYPH_H; gr++) {
+                const fy = tightY1 + ((gr + 0.5) / GLYPH_H) * inkH - 0.5;
+                const y0 = Math.max(tightY1, Math.min(tightY2, Math.floor(fy)));
+                const y1 = Math.max(tightY1, Math.min(tightY2, y0 + 1));
+                const wy = Math.max(0, Math.min(1, fy - y0));
+
+                for (let gc = 0; gc < GLYPH_W; gc++) {
+                    const fx = tightX1 + ((gc + 0.5) / GLYPH_W) * inkW - 0.5;
+                    const x0 = Math.max(tightX1, Math.min(tightX2, Math.floor(fx)));
+                    const x1c = Math.max(tightX1, Math.min(tightX2, x0 + 1));
+                    const wx = Math.max(0, Math.min(1, fx - x0));
+
+                    const v00 = inkMap[y0 * roiW + x0];
+                    const v10 = inkMap[y0 * roiW + x1c];
+                    const v01 = inkMap[y1 * roiW + x0];
+                    const v11 = inkMap[y1 * roiW + x1c];
+
+                    const val = (v00 * (1 - wx) + v10 * wx) * (1 - wy) + (v01 * (1 - wx) + v11 * wx) * wy;
+                    sampleRaw[gr * GLYPH_W + gc] = val;
+                    sum += val;
+                }
+            }
+
+            // Normalize sample to zero-mean, unit-variance for Normalized Cross-Correlation
+            const mean = sum / GLYPH_LEN;
+            let sqSum = 0;
+            const sampleNorm = new Float32Array(GLYPH_LEN);
+            for (let i = 0; i < GLYPH_LEN; i++) {
+                const d = sampleRaw[i] - mean;
+                sampleNorm[i] = d;
+                sqSum += d * d;
+            }
+            const mag = Math.sqrt(sqSum) || 1;
+            for (let i = 0; i < GLYPH_LEN; i++) sampleNorm[i] /= mag;
+
+            // Compute 4-band H/V profiles for structural tie-breaking
+            const sH = new Float32Array(4);
+            for (let r = 0; r < GLYPH_H; r++) {
+                const b = Math.min(3, Math.floor((r / GLYPH_H) * 4));
+                let rs = 0;
+                for (let c = 0; c < GLYPH_W; c++) rs += sampleRaw[r * GLYPH_W + c];
+                sH[b] += rs / GLYPH_W;
+            }
+            for (let b = 0; b < 4; b++) sH[b] /= (GLYPH_H / 4);
+
+            const sV = new Float32Array(4);
+            for (let c = 0; c < GLYPH_W; c++) {
+                const b = Math.min(3, Math.floor((c / GLYPH_W) * 4));
+                let cs = 0;
+                for (let r = 0; r < GLYPH_H; r++) cs += sampleRaw[r * GLYPH_W + c];
+                sV[b] += cs / GLYPH_H;
+            }
+            for (let b = 0; b < 4; b++) sV[b] /= (GLYPH_W / 4);
+
+            // Track best score per unique character across all 4 font archetypes
+            const bestScoreByChar = new Map();
+
+            for (let t = 0; t < multiFontGlyphBank.length; t++) {
+                const tpl = multiFontGlyphBank[t];
+
+                // Fast dot product (Normalized Cross-Correlation in [-1, 1])
+                let ncc = 0;
+                const tVec = tpl.normVec;
+                for (let i = 0; i < GLYPH_LEN; i++) {
+                    ncc += sampleNorm[i] * tVec[i];
+                }
+
+                // 4-band profile L1 difference
+                let profDiff = 0;
+                for (let b = 0; b < 4; b++) {
+                    profDiff += Math.abs(sH[b] - tpl.hProfile[b]) + Math.abs(sV[b] - tpl.vProfile[b]);
+                }
+
+                // Combined score: NCC (main) + structural profile + geometry priors
+                let score = (ncc * 100) - (profDiff * 4.5);
+
+                // Aspect ratio compatibility
+                const aspectDiff = Math.abs(aspect - tpl.aspectRatio);
+                score -= Math.min(18, aspectDiff * 18);
+
+                // Ascender / Descender / Narrow / Punctuation priors
+                if (!isTinyPunct) {
+                    if (tpl.isPunct) score -= 18;
+                    if (hasAscender === tpl.hasAscender) score += 7.5;
+                    else score -= 6.5;
+
+                    if (hasDescender === tpl.hasDescender) score += 8.5;
+                    else score -= 6.5;
+
+                    if (isNarrowBlob && tpl.isNarrow) score += 9;
+                    else if (isNarrowBlob && !tpl.isNarrow) score -= 9;
+                } else {
+                    if (tpl.isPunct) score += 10;
+                }
+
+                // Slight prior favoring letters over rare symbols in English prompts
+                if (tpl.isDigit) score -= 2.5;
+
+                const prev = bestScoreByChar.get(tpl.ch);
+                if (prev === undefined || score > prev) {
+                    bestScoreByChar.set(tpl.ch, score);
+                }
+            }
+
+            const ranked = Array.from(bestScoreByChar.entries())
+                .map(([ch, score]) => ({ ch, score }))
+                .sort((a, b) => b.score - a.score);
+
+            // Deduplicate top-5 lowercase candidates for alignment
+            const topLower = [];
+            for (const item of ranked) {
+                const lc = item.ch.toLowerCase();
+                if (!topLower.includes(lc)) {
+                    topLower.push(lc);
+                    if (topLower.length >= 5) break;
+                }
+            }
+
+            return {
+                bestChar: ranked[0] ? ranked[0].ch : '?',
+                topCandidates: topLower,
+                confidence: ranked[0] ? Math.max(0, Math.min(1, ranked[0].score / 100)) : 0
+            };
+        }
+
+        /**
+         * Multi-Candidate Sequence Alignment:
+         * Checks whether each expected character in a candidate prompt appears in the
+         * top-5 probability distribution of the corresponding scanned glyph.
+         */
+        function computeMultiCandidateAlignmentScore(segmentedLetters, targetChars) {
+            if (!segmentedLetters.length || !targetChars.length) return 0;
+            const sLen = segmentedLetters.length;
+            const tLen = targetChars.length;
+
+            let totalHits = 0;
+            for (let i = 0; i < tLen; i++) {
+                const targetCh = targetChars[i].toLowerCase();
+                const mappedIdx = Math.min(sLen - 1, Math.round((i / Math.max(1, tLen - 1)) * (sLen - 1)));
+
+                let bestLocalHit = 0;
+                for (let offset = -2; offset <= 2; offset++) {
+                    const idx = mappedIdx + offset;
+                    if (idx < 0 || idx >= sLen) continue;
+                    const cands = segmentedLetters[idx].topCandidates;
+                    const rankPenalty = offset === 0 ? 1.0 : (Math.abs(offset) === 1 ? 0.88 : 0.72);
+
+                    if (cands[0] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 1.0 * rankPenalty);
+                    } else if (cands[1] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.90 * rankPenalty);
+                    } else if (cands[2] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.78 * rankPenalty);
+                    } else if (cands[3] === targetCh || cands[4] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.66 * rankPenalty);
+                    } else if (cands[0] && getCharSubstitutionCost(cands[0], targetCh) < 0.5) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.60 * rankPenalty);
+                    }
+                }
+                totalHits += bestLocalHit;
+            }
+
+            return totalHits / tLen;
+        }
+
+        /**
+         * Full-Screen Krillion Prompt Locator & Upgraded Multi-Font Letter Scanner
+         */
+        function scanCurrentScreenFrame(forceUpdate = false) {
+            const videoEl = document.getElementById('liveScreenVideo');
+            if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
+
+            if (multiFontGlyphBank.length === 0) {
+                buildMultiFontGlyphBank();
+                return;
+            }
+            if (promptTemplatesCache.length === 0 && flattenedQuestions.length > 0) {
+                buildPromptScannerTemplates();
+            }
+
+            // Use up to 1920px capture width for razor-sharp letter strokes
+            const targetW = Math.min(1920, videoEl.videoWidth);
+            const scale = targetW / videoEl.videoWidth;
+            const targetH = Math.round(videoEl.videoHeight * scale);
+
+            offscreenFrameCanvas.width = targetW;
+            offscreenFrameCanvas.height = targetH;
+            offscreenFrameCtx.drawImage(videoEl, 0, 0, targetW, targetH);
+
+            const frameData = offscreenFrameCtx.getImageData(0, 0, targetW, targetH);
+            const data = frameData.data;
+
+            const minScanY = Math.max(8, Math.round(targetH * 0.045));
+            const cellW = 14;
+            const cellH = 10;
+            const gridCols = Math.ceil(targetW / cellW);
+            const gridRows = Math.ceil(targetH / cellH);
+            const footerBlueGrid = new Uint16Array(gridCols * gridRows);
+            const headerPinkGrid = new Uint16Array(gridCols * gridRows);
+
+            for (let y = minScanY; y < targetH - 4; y++) {
+                const rowIdx = Math.floor(y / cellH) * gridCols;
+                for (let x = 2; x < targetW - 2; x++) {
+                    const idx = (y * targetW + x) * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+
+                    const bgIdx = ((y - 2) * targetW + x) * 4;
+                    const bgR = data[bgIdx], bgG = data[bgIdx + 1], bgB = data[bgIdx + 2];
+                    if (!isDarkNavyPromptPanel(bgR, bgG, bgB)) continue;
+
+                    // Slate-blue footer: "▼ rarer answers sink deeper ▼"
+                    if (
+                        r >= 82 && r <= 176 &&
+                        g >= 108 && g <= 198 &&
+                        b >= 142 && b <= 238 &&
+                        (b - r) >= 22 &&
+                        (b - g) >= 8 &&
+                        (g - r) >= 6
+                    ) {
+                        footerBlueGrid[rowIdx + Math.floor(x / cellW)]++;
+                    }
+                    // Pink/coral header: "PROMPT X OF 7"
+                    else if (
+                        r >= 180 &&
+                        g >= 35 && g <= 130 &&
+                        b >= 78 && b <= 195 &&
+                        (r - g) >= 80 &&
+                        (r - b) >= 30
+                    ) {
+                        headerPinkGrid[rowIdx + Math.floor(x / cellW)]++;
+                    }
+                }
+            }
+
+            const candidateRegions = [];
+
+            if (lockedPromptRegion) {
+                candidateRegions.push({
+                    ...lockedPromptRegion,
+                    score: 999999
+                });
+            }
+
+            for (let gr = Math.floor(minScanY / cellH) + 2; gr < gridRows - 1; gr++) {
+                for (let gc = 0; gc < gridCols - 6; gc++) {
+                    let footerSum = 0;
+                    let footerActiveCells = 0;
+                    for (let dy = 0; dy <= 1 && (gr + dy) < gridRows; dy++) {
+                        for (let dx = 0; dx < 14 && (gc + dx) < gridCols; dx++) {
+                            const val = footerBlueGrid[(gr + dy) * gridCols + (gc + dx)];
+                            if (val >= 2) {
+                                footerSum += val;
+                                footerActiveCells++;
+                            }
+                        }
+                    }
+
+                    if (footerSum >= 24 && footerActiveCells >= 5) {
+                        const footerX = gc * cellW;
+                        const footerY = gr * cellH;
+
+                        let pinkBonus = 0;
+                        let matchedPinkY = -1;
+                        const minHeaderGr = Math.max(0, gr - 20);
+                        const maxHeaderGr = Math.max(0, gr - 3);
+                        for (let hGr = minHeaderGr; hGr <= maxHeaderGr; hGr++) {
+                            for (let hGc = Math.max(0, gc - 3); hGc < Math.min(gridCols, gc + 12); hGc++) {
+                                const pVal = headerPinkGrid[hGr * gridCols + hGc];
+                                if (pVal > 0) {
+                                    pinkBonus += pVal * 12;
+                                    if (matchedPinkY < 0) matchedPinkY = hGr * cellH;
+                                }
+                            }
+                        }
+
+                        candidateRegions.push({
+                            type: 'FOOTER_ANCHOR',
+                            anchorX: footerX,
+                            footerY: footerY,
+                            headerY: matchedPinkY,
+                            hasBothAnchors: matchedPinkY > 0,
+                            score: (matchedPinkY > 0 ? 50000 : 0) + footerSum * footerActiveCells + pinkBonus
+                        });
+                    }
+                }
+            }
+
+            candidateRegions.sort((a, b) => b.score - a.score);
+
+            const uniqueRegions = [];
+            for (const reg of candidateRegions) {
+                const refY = reg.footerY >= 0 ? reg.footerY : reg.headerY;
+                if (!uniqueRegions.some(u => {
+                    const uRefY = u.footerY >= 0 ? u.footerY : u.headerY;
+                    return Math.abs(u.anchorX - reg.anchorX) < 120 && Math.abs(uRefY - refY) < 80;
+                })) {
+                    uniqueRegions.push(reg);
+                    if (uniqueRegions.length >= 6) break;
+                }
+            }
+
+            let bestFrameMatch = null;
+
+            for (const reg of uniqueRegions) {
+                const sX1 = Math.max(0, reg.anchorX - 30);
+                const sX2 = Math.min(targetW - 1, reg.anchorX + 380);
+                const sY1 = Math.max(0, reg.footerY - 12);
+                const sY2 = Math.min(targetH - 1, reg.footerY + 28);
+
+                let fMinX = targetW, fMaxX = 0, fMinY = targetH, fMaxY = 0, fCount = 0;
+                for (let y = sY1; y <= sY2; y++) {
+                    for (let x = sX1; x <= sX2; x++) {
+                        const idx = (y * targetW + x) * 4;
+                        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                        if (
+                            r >= 82 && r <= 176 &&
+                            g >= 108 && g <= 198 &&
+                            b >= 142 && b <= 238 &&
+                            (b - r) >= 22 && (b - g) >= 8
+                        ) {
+                            if (x < fMinX) fMinX = x;
+                            if (x > fMaxX) fMaxX = x;
+                            if (y < fMinY) fMinY = y;
+                            if (y > fMaxY) fMaxY = y;
+                            fCount++;
+                        }
+                    }
+                }
+
+                const footerW = fMaxX - fMinX + 1;
+                const footerH = fMaxY - fMinY + 1;
+                if (fCount < 22 || footerW < 70 || footerH < 4 || footerH > 36) continue;
+
+                // Verify footer has text-like horizontal transitions (not a solid blue bar)
+                let footerActiveCols = 0;
+                let footerTransitions = 0;
+                let prevColActive = false;
+                for (let x = fMinX; x <= fMaxX; x++) {
+                    let colInk = 0;
+                    for (let y = fMinY; y <= fMaxY; y++) {
+                        const idx = (y * targetW + x) * 4;
+                        const r = data[idx], b = data[idx + 2];
+                        if (b >= 142 && (b - r) >= 22 && r <= 176) colInk++;
+                    }
+                    const isActive = colInk > 0;
+                    if (isActive) footerActiveCols++;
+                    if (isActive !== prevColActive) {
+                        footerTransitions++;
+                        prevColActive = isActive;
+                    }
+                }
+                if (footerTransitions < 12 || footerActiveCols < 24) continue;
+
+                // Clamp ROI cleanly to Krillion's dark navy prompt box borders
+                const { roiX1, roiX2, roiY1, roiY2 } = refinePromptBoxBounds(
+                    data, targetW, targetH,
+                    reg.anchorX, reg.footerY,
+                    fMinX, fMaxX, fMinY, fMaxY,
+                    reg.headerY
+                );
+
+                const roiW = roiX2 - roiX1;
+                const roiH = roiY2 - roiY1;
+                if (roiW < 60 || roiH < 16 || roiY1 < minScanY) continue;
+
+                if (!hasKrillionScanlineTexture(data, targetW, roiX1, roiY1, roiW, roiH)) continue;
+
+                // Build Adaptive Grayscale Ink Map (0.0..1.0) with Anti-Fish Saturation Filtering
+                let darkNavyPixels = 0;
+                const totalPixels = roiW * roiH;
+                const inkMap = new Float32Array(totalPixels);
+                const rowInkCounts = new Float32Array(roiH);
+
+                for (let y = 0; y < roiH; y++) {
+                    const srcY = roiY1 + y;
+                    const rowOff = y * roiW;
+                    for (let x = 0; x < roiW; x++) {
+                        const srcX = roiX1 + x;
+                        const idx = (srcY * targetW + srcX) * 4;
+                        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+
+                        if (isDarkNavyPromptPanel(r, g, b)) {
+                            darkNavyPixels++;
+                        }
+
+                        // Reject saturated colored artifacts (like the red/pink swimming fish or cyan bubbles)
+                        const maxC = Math.max(r, g, b);
+                        const minC = Math.min(r, g, b);
+                        const chroma = maxC - minC;
+
+                        // Krillion's prompt text is neutral bright white/ice-white
+                        if (minC >= 95 && chroma <= 58) {
+                            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                            // Soft ramp from luma 115 -> 215 preserves anti-aliased glyph edges
+                            const strength = Math.max(0, Math.min(1, (luma - 115) / 100));
+                            if (strength > 0.15) {
+                                inkMap[rowOff + x] = strength;
+                                rowInkCounts[y] += strength;
+                            }
+                        }
+                    }
+                }
+
+                if ((darkNavyPixels / Math.max(1, totalPixels)) < 0.42) continue;
+
+                // Segment text lines (handles 1, 2, or 3 line prompts cleanly)
+                const rawLines = [];
+                let inLine = false, lineStart = 0;
+                for (let y = 0; y < roiH; y++) {
+                    if (rowInkCounts[y] >= 1.8) {
+                        if (!inLine) {
+                            inLine = true;
+                            lineStart = y;
+                        }
+                    } else if (inLine) {
+                        // Allow 1-2px vertical gap (for i/j dots or CRT scanline dip)
+                        if (
+                            (y + 1 < roiH && rowInkCounts[y + 1] >= 1.8) ||
+                            (y + 2 < roiH && rowInkCounts[y + 2] >= 2.2)
+                        ) {
+                            continue;
+                        }
+                        const lineH = y - lineStart;
+                        if (lineH >= 7 && lineH <= 72) {
+                            let lineInkSum = 0;
+                            for (let ly = lineStart; ly < y; ly++) lineInkSum += rowInkCounts[ly];
+                            rawLines.push({ y1: lineStart, y2: y - 1, h: lineH, inkSum: lineInkSum });
+                        }
+                        inLine = false;
+                    }
+                }
+                if (inLine && (roiH - lineStart) >= 7 && (roiH - lineStart) <= 72) {
+                    let lineInkSum = 0;
+                    for (let ly = lineStart; ly < roiH; ly++) lineInkSum += rowInkCounts[ly];
+                    rawLines.push({ y1: lineStart, y2: roiH - 1, h: roiH - lineStart, inkSum: lineInkSum });
+                }
+
+                if (rawLines.length === 0) continue;
+
+                const primaryLine = rawLines.reduce((best, cur) => (cur.inkSum > best.inkSum ? cur : best), rawLines[0]);
+                const promptLines = rawLines.filter(l =>
+                    l.h >= primaryLine.h * 0.55 &&
+                    l.h <= primaryLine.h * 1.48 &&
+                    l.inkSum >= 12
+                );
+                if (promptLines.length === 0 || promptLines.length > 3) continue;
+
+                const segmentedLetters = [];
+                const decodedWordsList = [];
+
+                promptLines.forEach(line => {
+                    const colInkSums = new Float32Array(roiW);
+                    for (let x = 0; x < roiW; x++) {
+                        let s = 0;
+                        for (let y = line.y1; y <= line.y2; y++) {
+                            s += inkMap[y * roiW + x];
+                        }
+                        colInkSums[x] = s;
+                    }
+
+                    // Estimate cap-top and baseline for this line from row ink distribution
+                    let peakRowInk = 0;
+                    for (let y = line.y1; y <= line.y2; y++) {
+                        if (rowInkCounts[y] > peakRowInk) peakRowInk = rowInkCounts[y];
+                    }
+                    let baselineBottom = line.y2;
+                    for (let y = line.y2; y >= line.y1; y--) {
+                        if (rowInkCounts[y] >= peakRowInk * 0.28) {
+                            baselineBottom = y;
+                            break;
+                        }
+                    }
+                    const refCapTop = line.y1;
+                    const refLineH = Math.max(1, baselineBottom - refCapTop + 1);
+                    const estSingleW = Math.max(5, Math.round(refLineH * 0.66));
+
+                    // First pass: collect raw horizontal glyph spans on this line
+                    const rawSpans = [];
+                    let inChar = false, charX1 = 0;
+                    for (let x = 0; x < roiW; x++) {
+                        if (colInkSums[x] >= 0.45) {
+                            if (!inChar) {
+                                inChar = true;
+                                charX1 = x;
+                            }
+                        } else if (inChar) {
+                            if ((x - charX1) >= 2) {
+                                rawSpans.push([charX1, x - 1]);
+                            }
+                            inChar = false;
+                        }
+                    }
+                    if (inChar && (roiW - charX1) >= 2) {
+                        rawSpans.push([charX1, roiW - 1]);
+                    }
+
+                    if (rawSpans.length === 0) return;
+
+                    // Split any touching letters using valley-based pitch splitting
+                    const finalBoxes = [];
+                    for (const [rx1, rx2] of rawSpans) {
+                        const subBoxes = splitTouchingLettersAdaptive(colInkSums, rx1, rx2, estSingleW);
+                        for (const box of subBoxes) {
+                            finalBoxes.push(box);
+                        }
+                    }
+
+                    // Determine adaptive space threshold from inter-glyph gap distribution
+                    const gaps = [];
+                    for (let i = 1; i < finalBoxes.length; i++) {
+                        const g = finalBoxes[i][0] - finalBoxes[i - 1][1] - 1;
+                        if (g > 0) gaps.push(g);
+                    }
+                    gaps.sort((a, b) => a - b);
+                    const medianGap = gaps.length > 0 ? gaps[Math.floor(gaps.length * 0.35)] : 2;
+                    const spaceThreshold = Math.max(
+                        Math.round(refLineH * 0.34),
+                        Math.round(medianGap * 2.15)
+                    );
+
+                    let currentWordChars = "";
+                    for (let i = 0; i < finalBoxes.length; i++) {
+                        const [sx1, sx2] = finalBoxes[i];
+                        if (i > 0) {
+                            const gap = sx1 - finalBoxes[i - 1][1] - 1;
+                            if (gap >= spaceThreshold && currentWordChars.length > 0) {
+                                decodedWordsList.push(currentWordChars);
+                                currentWordChars = "";
+                            }
+                        }
+
+                        const decoded = decodeLetterMultiFontNCC(
+                            inkMap, roiW, sx1, sx2,
+                            line.y1, line.y2,
+                            refCapTop, baselineBottom
+                        );
+
+                        segmentedLetters.push({
+                            x1: sx1,
+                            x2: sx2,
+                            y1: line.y1,
+                            y2: line.y2,
+                            char: decoded.bestChar,
+                            topCandidates: decoded.topCandidates,
+                            confidence: decoded.confidence
+                        });
+                        currentWordChars += decoded.bestChar;
+                    }
+                    if (currentWordChars.length > 0) {
+                        decodedWordsList.push(currentWordChars);
+                    }
+                });
+
+                if (segmentedLetters.length < 8 || decodedWordsList.length < 2) continue;
+
+                const decodedPhrase = decodedWordsList.join(' ');
+                const scannedNormalized = segmentedLetters.map(l => l.char).join('').toLowerCase().replace(/[^a-z0-9]/g, '');
+                const scannedCleanWords = decodedWordsList.map(w => w.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean);
+
+                // Guard against scanning KrillBot's own UI if the user shares their entire screen
+                if (
+                    scannedNormalized.includes('krillbot') ||
+                    scannedNormalized.includes('multifont') ||
+                    scannedNormalized.includes('scanningscreen') ||
+                    scannedNormalized.includes('rareranswers')
+                ) {
+                    continue;
+                }
+
+                // Prefix verification: most Krillion prompts start with "Name..." (or have both pink+blue anchors)
+                const prefixLetters = segmentedLetters.slice(0, Math.min(5, segmentedLetters.length));
+                const namePrefixAlign = computeMultiCandidateAlignmentScore(prefixLetters, ['n', 'a', 'm', 'e']);
+                const firstFourSim = computeStringSimilarity(scannedNormalized.slice(0, 4), 'name');
+                const startsWithName = (namePrefixAlign >= 0.65 || firstFourSim >= 0.50);
+
+                if (!reg.hasBothAnchors && !startsWithName) {
+                    continue;
+                }
+
+                // Match decoded letters & words against every prompt in ./answers.json
+                let candidateBestPrompt = null;
+                let candidateBestConfidence = 0;
+
+                const stripPromptPrefix = (s) => s.replace(/^n[a-z]{2,3}(an|a)?/, '').replace(/^name(an|a)?/, '');
+                const scannedSubject = stripPromptPrefix(scannedNormalized);
+                const subjectStartIdx = Math.min(5, Math.max(0, segmentedLetters.length - 3));
+                const subjectSegmentedLetters = segmentedLetters.slice(subjectStartIdx);
+
+                promptTemplatesCache.forEach(tpl => {
+                    const coverageRatio = segmentedLetters.length / Math.max(1, tpl.charCount);
+                    if (coverageRatio < 0.45 || coverageRatio > 1.38) return;
+
+                    const tplSubjectFull = stripPromptPrefix(tpl.normalizedLower);
+                    const isPartialLineScan = coverageRatio < 0.84;
+
+                    const tplComparableFull = isPartialLineScan
+                        ? tpl.normalizedLower.slice(0, Math.min(tpl.normalizedLower.length, scannedNormalized.length + 2))
+                        : tpl.normalizedLower;
+                    const tplComparableSubject = isPartialLineScan
+                        ? tplSubjectFull.slice(0, Math.min(tplSubjectFull.length, scannedSubject.length + 2))
+                        : tplSubjectFull;
+
+                    const fuzzySubjectSim = Math.max(
+                        computeFuzzyLetterSimilarity(scannedSubject, tplSubjectFull),
+                        computeFuzzyLetterSimilarity(scannedSubject, tplComparableSubject)
+                    );
+
+                    const fuzzyFullSim = Math.max(
+                        computeFuzzyLetterSimilarity(scannedNormalized, tpl.normalizedLower),
+                        computeFuzzyLetterSimilarity(scannedNormalized, tplComparableFull)
+                    );
+
+                    const targetCharsForAlign = isPartialLineScan
+                        ? tpl.nonSpaceChars.slice(0, segmentedLetters.length)
+                        : tpl.nonSpaceChars;
+                    const multiCandSim = computeMultiCandidateAlignmentScore(segmentedLetters, targetCharsForAlign);
+
+                    const tplSubjectChars = tpl.nonSpaceChars.slice(subjectStartIdx, isPartialLineScan ? segmentedLetters.length : tpl.nonSpaceChars.length);
+                    const subjectCandSim = computeMultiCandidateAlignmentScore(subjectSegmentedLetters, tplSubjectChars);
+
+                    const wordSim = computeWordSetSimilarity(scannedCleanWords, tpl.cleanWords);
+                    const ngramScore = computeNgramOverlapScore(scannedSubject, tplSubjectFull);
+
+                    const combinedConfidence =
+                        (fuzzySubjectSim * 0.28) +
+                        (wordSim * 0.24) +
+                        (subjectCandSim * 0.20) +
+                        (multiCandSim * 0.12) +
+                        (fuzzyFullSim * 0.08) +
+                        (ngramScore * 0.08);
+
+                    if (
+                        fuzzySubjectSim >= 0.54 &&
+                        (subjectCandSim >= 0.56 || wordSim >= 0.60 || multiCandSim >= 0.62) &&
+                        combinedConfidence > candidateBestConfidence
+                    ) {
+                        candidateBestConfidence = combinedConfidence;
+                        candidateBestPrompt = tpl.qObj;
+                    }
+                });
+
+                if (!bestFrameMatch || candidateBestConfidence > bestFrameMatch.confidence) {
+                    bestFrameMatch = {
+                        roiX1,
+                        roiY1,
+                        roiW,
+                        roiH,
+                        segmentedLetters,
+                        decodedPhrase,
+                        reg,
+                        matchedPrompt: candidateBestPrompt,
+                        confidence: candidateBestConfidence
+                    };
+                    if (candidateBestConfidence >= 0.80) break;
+                }
+            }
+
+            if (!bestFrameMatch) {
+                lockedPromptRegion = null;
+                livePendingPrompt = "";
+                livePendingStreak = 0;
+                const statsEl = document.getElementById('liveScanStats');
+                if (statsEl) statsEl.textContent = 'Scanning screen for Krillion prompt box...';
+                const rawEl = document.getElementById('liveRawDecodedText');
+                if (rawEl) rawEl.textContent = 'Decoded: —';
+                if (!liveLastMatchedPrompt) {
+                    document.getElementById('liveStatusText').textContent = 'Scanning entire screen for a Krillion prompt box...';
+                }
+                return;
+            }
+
+            const { roiX1, roiY1, roiW, roiH, segmentedLetters, decodedPhrase, reg, matchedPrompt, confidence } = bestFrameMatch;
+
+            // Render live cropped prompt preview with per-letter bounding boxes & recognized character labels
+            const previewCanvas = document.getElementById('liveScannerCanvas');
+            if (previewCanvas) {
+                const topLabelPad = 14;
+                previewCanvas.width = roiW;
+                previewCanvas.height = roiH + topLabelPad;
+                const pCtx = previewCanvas.getContext('2d');
+                pCtx.fillStyle = '#05070e';
+                pCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+                pCtx.drawImage(offscreenFrameCanvas, roiX1, roiY1, roiW, roiH, 0, topLabelPad, roiW, roiH);
+
+                pCtx.font = 'bold 9px monospace';
+                pCtx.textAlign = 'center';
+                segmentedLetters.forEach(ltr => {
+                    const isHighConf = ltr.confidence >= 0.58;
+                    pCtx.strokeStyle = matchedPrompt
+                        ? (isHighConf ? 'rgba(52, 211, 153, 0.92)' : 'rgba(56, 189, 248, 0.80)')
+                        : 'rgba(251, 191, 36, 0.85)';
+                    pCtx.lineWidth = 1;
+                    pCtx.strokeRect(ltr.x1, ltr.y1 + topLabelPad, ltr.x2 - ltr.x1 + 1, ltr.y2 - ltr.y1 + 1);
+
+                    // Draw decoded letter right above its box
+                    pCtx.fillStyle = matchedPrompt ? '#6ee7b7' : '#fde047';
+                    const cx = Math.round((ltr.x1 + ltr.x2) * 0.5);
+                    pCtx.fillText(ltr.char, cx, Math.max(9, ltr.y1 + topLabelPad - 2));
+                });
+            }
+
+            const rawEl = document.getElementById('liveRawDecodedText');
+            if (rawEl) {
+                rawEl.textContent = `Decoded: "${decodedPhrase}"`;
+            }
+
+            const statsEl = document.getElementById('liveScanStats');
+            if (statsEl) {
+                const pct = Math.round(confidence * 100);
+                statsEl.textContent = matchedPrompt
+                    ? `Matched (${pct}% • ${segmentedLetters.length} glyphs)`
+                    : `${segmentedLetters.length} glyphs (No close match in answers.json)`;
+            }
+
+            if (matchedPrompt && confidence >= 0.62) {
+                lockedPromptRegion = {
+                    type: reg.type,
+                    anchorX: reg.anchorX,
+                    footerY: reg.footerY,
+                    headerY: reg.headerY,
+                    hasBothAnchors: reg.hasBothAnchors
+                };
+
+                if (forceUpdate) {
+                    liveLastMatchedPrompt = matchedPrompt.question_text;
+                    livePendingPrompt = matchedPrompt.question_text;
+                    livePendingStreak = 2;
+                    presentLiveDetectedPrompt(matchedPrompt);
+                } else if (matchedPrompt.question_text === liveLastMatchedPrompt) {
+                    livePendingPrompt = matchedPrompt.question_text;
+                    livePendingStreak = 2;
+                } else {
+                    if (livePendingPrompt === matchedPrompt.question_text) {
+                        livePendingStreak++;
+                    } else {
+                        livePendingPrompt = matchedPrompt.question_text;
+                        livePendingStreak = 1;
+                    }
+
+                    if (livePendingStreak >= 2 || confidence >= 0.78) {
+                        liveLastMatchedPrompt = matchedPrompt.question_text;
+                        presentLiveDetectedPrompt(matchedPrompt);
+                    }
+                }
+            } else {
+                livePendingPrompt = "";
+                livePendingStreak = 0;
+                if (!liveLastMatchedPrompt) {
+                    document.getElementById('liveStatusText').textContent = 'Prompt box detected — verifying exact question text...';
+                }
+            }
+        }
+
+        /**
+         * Displays the detected Krillion prompt and its rarity answers inside the
+         * minimal Gemini-Live overlay (and syncs the main page underneath).
+         */
+        function presentLiveDetectedPrompt(qObj) {
+            const input = document.getElementById('questionInput');
+            if (input) {
+                input.value = qObj.question_text;
+                autoResizeSearchBox(input);
+            }
+            displayQuestionSet([qObj], qObj.question_text, false);
+
+            const orbEl = document.getElementById('liveOrbGlow');
+            orbEl.classList.add('gemini-live-orb-Found');
+            document.getElementById('livePulseDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            document.getElementById('liveStatusText').textContent = 'Krillion prompt recognized • Click any answer to copy';
+            document.getElementById('liveDetectedPrompt').textContent = qObj.question_text;
+
+            const container = document.getElementById('liveAnswersContainer');
+            const grid = document.getElementById('liveRarityGrid');
+            container.classList.remove('hidden');
+
+            grid.innerHTML = RARITY_ORDER.map(tierKey => {
+                const cfg = RARITY_CONFIG[tierKey];
+                const answersList = qObj.rarities?.[tierKey] || [];
+                const topWords = answersList.slice(0, 6);
+
+                const pills = topWords.length > 0
+                    ? topWords.map(entry => {
+                        const word = entry.answer;
+                        const safeWord = word.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        return `
+                            <button 
+                                type="button"
+                                onclick="copySingleSlotWord('${safeWord}', '${tierKey}')"
+                                class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-all border border-white/10"
+                                title="Click to copy '${word.replace(/"/g, '&quot;')}'"
+                            >
+                                ${word}
+                            </button>
+                        `;
+                    }).join('')
+                    : `<span class="text-xs text-slate-500">None</span>`;
+
+                return `
+                    <div class="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-2 backdrop-blur-md">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-display font-bold ${cfg.accentColor} flex items-center gap-1.5">
+                                <i class="fa-solid ${cfg.icon}"></i>
+                                <span>${cfg.label}</span>
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-400">${cfg.pointsLabel}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${pills}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /********************************************************************
+         * INITIALIZE ON WINDOW LOAD BY FETCHING ./answers.json & FONT BANK
+         ********************************************************************/
+        window.onload = async function () {
+            await Promise.all([
+                loadAnswersJsonFile(),
+                buildMultiFontGlyphBank()
+            ]);
+            if (flattenedQuestions.length > 0) {
+                buildPromptScannerTemplates();
+                triggerPresetQuestion(flattenedQuestions[0].question_text, false, false);
+            }
+        };
+    </script>
+</body>
+</html>
