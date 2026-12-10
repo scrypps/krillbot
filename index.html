@@ -230,13 +230,14 @@
                 </p>
 
                 <!-- Clean Frosted Search Bar Form -->
-                <form id="searchForm" onsubmit="handleSearchSubmit(event)" class="pt-2">
+                <form id="searchForm" onsubmit="handleSearchSubmit(event)" class="pt-2 relative z-30">
                     <div class="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-white/[0.04] border border-white/10 focus-within:border-white/25 focus-within:bg-white/[0.06] backdrop-blur-md transition-all">
                         <div class="relative flex-grow flex items-start">
                             <i class="fa-solid fa-magnifying-glass text-slate-400 ml-4 mr-3 mt-3.5 text-sm"></i>
                             <textarea 
                                 id="questionInput" 
                                 rows="1"
+                                autocomplete="off"
                                 placeholder="Try asking about animals that start with K..." 
                                 class="w-full bg-transparent text-white placeholder-slate-500 text-sm sm:text-base py-2.5 pr-8 focus:outline-none resize-none overflow-y-auto max-h-40 leading-relaxed"
                                 required
@@ -251,6 +252,17 @@
                                 <span>Search</span>
                                 <i class="fa-solid fa-arrow-right text-xs"></i>
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Search Suggestions Dropdown -->
+                    <div id="searchSuggestionsDropdown" class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-[#0b101e]/95 backdrop-blur-2xl border border-white/15 shadow-2xl overflow-hidden text-left">
+                        <div class="px-4 py-2 border-b border-white/10 flex items-center justify-between text-[11px] text-slate-400 bg-white/[0.02]">
+                            <span><i class="fa-solid fa-sparkles text-sky-300 mr-1.5"></i>Matching Questions</span>
+                            <span class="hidden sm:inline font-mono text-[10px] text-slate-500">↑↓ navigate • Enter select • Esc close</span>
+                        </div>
+                        <div id="searchSuggestionsList" class="max-h-72 overflow-y-auto divide-y divide-white/5">
+                            <!-- Dynamically populated while typing -->
                         </div>
                     </div>
                 </form>
@@ -908,6 +920,7 @@
                     });
                 });
 
+                buildSearchIndex();
                 buildCalendarIndexFromJson();
                 populateControlsFromJson();
             } catch (err) {
@@ -1404,6 +1417,7 @@
             input.value = '';
             autoResizeSearchBox(input);
             document.getElementById('clearInputBtn').classList.add('hidden');
+            hideSearchSuggestions();
             input.focus();
         }
 
@@ -1413,24 +1427,419 @@
             el.style.height = Math.min(el.scrollHeight, 160) + 'px';
         }
 
+        /********************************************************************
+         * SMART IDF-WEIGHTED & STOPWORD-AWARE SEARCH ENGINE
+         ********************************************************************/
+        const SEARCH_STOP_WORDS = new Set([
+            'a', 'an', 'the', 'of', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'from',
+            'or', 'and', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+            'that', 'which', 'who', 'whom', 'whose', 'what', 'where', 'when', 'why', 'how',
+            'name', 'give', 'list', 'tell', 'find', 'pick', 'say', 'mention',
+            'type', 'types', 'kind', 'kinds', 'sort', 'sorts', 'category', 'categories',
+            'thing', 'things', 'something', 'someone', 'anything', 'any', 'one', 'some',
+            'example', 'examples', 'prompt', 'question', 'answer', 'answers', 'word', 'words',
+            'has', 'have', 'had', 'do', 'does', 'did', 'can', 'could', 'would', 'should',
+            'you', 'your', 'it', 'its', 'this', 'these', 'those', 'starts', 'starting', 'start'
+        ]);
+
+        let searchIndexCache = [];
+        let searchDocFreq = new Map();
+
+        function normalizeSearchWords(text) {
+            return String(text || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .split(/\s+/)
+                .filter(Boolean);
+        }
+
+        function stemSearchWord(word) {
+            if (!word || word.length <= 3) return word;
+            if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
+            if (word.endsWith('es') && word.length > 4 && /(s|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2);
+            if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1);
+            if (word.endsWith('ing') && word.length > 5) return word.slice(0, -3);
+            if (word.endsWith('ed') && word.length > 4) return word.slice(0, -2);
+            return word;
+        }
+
+        function buildSearchIndex() {
+            searchDocFreq = new Map();
+            searchIndexCache = flattenedQuestions.map(qObj => {
+                const qTextLower = String(qObj.question_text || '').toLowerCase();
+                const words = normalizeSearchWords(qTextLower);
+                const stems = words.map(stemSearchWord);
+                const uniqueStems = new Set(stems);
+
+                uniqueStems.forEach(st => {
+                    searchDocFreq.set(st, (searchDocFreq.get(st) || 0) + 1);
+                });
+
+                const answersList = [];
+                RARITY_ORDER.forEach(tier => {
+                    const list = qObj.rarities?.[tier] || [];
+                    list.forEach(entry => {
+                        const rawAns = typeof entry === 'string' ? entry : entry.answer;
+                        if (rawAns) {
+                            const ansLower = String(rawAns).toLowerCase();
+                            const ansWords = normalizeSearchWords(ansLower);
+                            answersList.push({
+                                raw: rawAns,
+                                lower: ansLower,
+                                words: ansWords,
+                                stems: ansWords.map(stemSearchWord)
+                            });
+                        }
+                    });
+                });
+
+                return {
+                    qObj,
+                    qTextLower,
+                    words,
+                    stems,
+                    wordSet: new Set(words),
+                    stemSet: uniqueStems,
+                    answersList,
+                    totalAnswers: answersList.length
+                };
+            });
+        }
+
+        function getTokenWeight(token, stem) {
+            const totalDocs = Math.max(1, searchIndexCache.length);
+            const df = searchDocFreq.get(stem) || 0;
+            // Rare words get much higher IDF weight than common words
+            const idf = Math.log((totalDocs + 1) / (df + 0.5)) + 1.0;
+            const isStop = SEARCH_STOP_WORDS.has(token) || SEARCH_STOP_WORDS.has(stem);
+            return isStop ? idf * 0.12 : idf * 1.45;
+        }
+
+        function rankQuestionsForQuery(rawQuery) {
+            const qLower = String(rawQuery || '').toLowerCase().trim();
+            if (!qLower) return [];
+            if (searchIndexCache.length === 0 && flattenedQuestions.length > 0) {
+                buildSearchIndex();
+            }
+            if (searchIndexCache.length === 0) return [];
+
+            const rawTokens = normalizeSearchWords(qLower);
+            if (rawTokens.length === 0) return [];
+
+            const tokenInfos = rawTokens.map(tok => {
+                const stem = stemSearchWord(tok);
+                const isStop = SEARCH_STOP_WORDS.has(tok) || SEARCH_STOP_WORDS.has(stem);
+                return {
+                    raw: tok,
+                    stem,
+                    isStop,
+                    weight: getTokenWeight(tok, stem)
+                };
+            });
+
+            const contentTokens = tokenInfos.filter(t => !t.isStop && t.raw.length >= 2);
+            const hasContentTokens = contentTokens.length > 0;
+            const scored = [];
+
+            for (let i = 0; i < searchIndexCache.length; i++) {
+                const entry = searchIndexCache[i];
+                let score = 0;
+                let contentQuestionHits = 0;
+                let contentAnswerHits = 0;
+                let matchedAnswerHint = '';
+
+                // Exact or full-phrase match bonus
+                if (entry.qTextLower === qLower) {
+                    score += 1200;
+                } else if (entry.qTextLower.startsWith(qLower)) {
+                    score += 520;
+                } else if (qLower.length >= 3 && entry.qTextLower.includes(qLower)) {
+                    score += 340;
+                }
+
+                // Per-token IDF-weighted scoring against question text & answers
+                for (let t = 0; t < tokenInfos.length; t++) {
+                    const tk = tokenInfos[t];
+                    let qTokenScore = 0;
+
+                    if (entry.wordSet.has(tk.raw)) {
+                        qTokenScore = 180 * tk.weight;
+                    } else if (entry.stemSet.has(tk.stem)) {
+                        qTokenScore = 155 * tk.weight;
+                    } else if (tk.raw.length >= 3 && entry.words.some(w => w.startsWith(tk.raw) || w.startsWith(tk.stem))) {
+                        qTokenScore = 130 * tk.weight;
+                    } else if (!tk.isStop && tk.raw.length >= 4 && entry.qTextLower.includes(tk.raw)) {
+                        qTokenScore = 90 * tk.weight;
+                    } else if (!tk.isStop && tk.raw.length >= 4) {
+                        // Typo tolerance against question words (e.g., "pankake" -> "pancake")
+                        let bestFuzzy = 0;
+                        for (let wi = 0; wi < entry.words.length; wi++) {
+                            const w = entry.words[wi];
+                            if (Math.abs(w.length - tk.raw.length) > 2) continue;
+                            const sim = computeStringSimilarity(tk.raw, w);
+                            if (sim > bestFuzzy) bestFuzzy = sim;
+                        }
+                        if (bestFuzzy >= 0.75) {
+                            qTokenScore = 115 * tk.weight * bestFuzzy;
+                        }
+                    }
+
+                    if (qTokenScore > 0) {
+                        score += qTokenScore;
+                        if (!tk.isStop) contentQuestionHits++;
+                    } else if (!tk.isStop && tk.raw.length >= 3) {
+                        // Check if this specific content keyword matches an answer inside this prompt
+                        let bestAnsScore = 0;
+                        let bestAnsRaw = '';
+                        for (let a = 0; a < entry.answersList.length; a++) {
+                            const ans = entry.answersList[a];
+                            if (ans.lower === qLower || ans.lower === tk.raw) {
+                                bestAnsScore = 145 * tk.weight;
+                                bestAnsRaw = ans.raw;
+                                break;
+                            } else if (ans.words.includes(tk.raw) || ans.stems.includes(tk.stem)) {
+                                const s = 110 * tk.weight;
+                                if (s > bestAnsScore) {
+                                    bestAnsScore = s;
+                                    bestAnsRaw = ans.raw;
+                                }
+                            } else if (ans.lower.includes(tk.raw)) {
+                                const s = 68 * tk.weight;
+                                if (s > bestAnsScore) {
+                                    bestAnsScore = s;
+                                    bestAnsRaw = ans.raw;
+                                }
+                            }
+                        }
+                        if (bestAnsScore > 0) {
+                            score += bestAnsScore;
+                            contentAnswerHits++;
+                            if (!matchedAnswerHint) matchedAnswerHint = bestAnsRaw;
+                        }
+                    }
+                }
+
+                const totalContentHits = contentQuestionHits + contentAnswerHits;
+
+                // Coverage bonus for matching multiple/all specific content keywords
+                if (hasContentTokens && totalContentHits > 0) {
+                    const coverage = totalContentHits / contentTokens.length;
+                    score += coverage * 240;
+                    if (contentQuestionHits === contentTokens.length) {
+                        score += 180;
+                    }
+                }
+
+                if (score > 0) {
+                    scored.push({
+                        qObj: entry.qObj,
+                        score,
+                        totalContentHits,
+                        contentQuestionHits,
+                        matchedAnswerHint,
+                        totalAnswers: entry.totalAnswers
+                    });
+                }
+            }
+
+            // If the user typed specific words (like "pancake" in "pancake type"),
+            // hide filler-only matches (like "Name a type of...") whenever real content matches exist!
+            const hasAnyContentMatch = hasContentTokens && scored.some(item => item.totalContentHits > 0);
+            const filtered = hasAnyContentMatch
+                ? scored.filter(item => item.totalContentHits > 0)
+                : scored;
+
+            filtered.sort((a, b) => b.score - a.score);
+            return filtered;
+        }
+
+        /********************************************************************
+         * LIVE SEARCH AUTOCOMPLETE SUGGESTIONS ENGINE
+         ********************************************************************/
+        let currentSearchSuggestions = [];
+        let activeSuggestionIndex = -1;
+
+        function hideSearchSuggestions() {
+            const dropdown = document.getElementById('searchSuggestionsDropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+            currentSearchSuggestions = [];
+            activeSuggestionIndex = -1;
+        }
+
+        function highlightMatchedText(text, rawQuery) {
+            const safeText = escapeHTML(text);
+            const allTokens = normalizeSearchWords(rawQuery).filter(t => t.length >= 2);
+            const contentOnly = allTokens.filter(t => !SEARCH_STOP_WORDS.has(t) && !SEARCH_STOP_WORDS.has(stemSearchWord(t)));
+            const activeTokens = contentOnly.length > 0 ? contentOnly : allTokens;
+
+            // Include stems so "pancakes" highlights "pancake"
+            const patterns = Array.from(new Set(
+                activeTokens.flatMap(t => {
+                    const st = stemSearchWord(t);
+                    return st.length >= 3 ? [t, st] : [t];
+                })
+            ))
+            .sort((a, b) => b.length - a.length)
+            .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
+            if (patterns.length === 0) return safeText;
+            const regex = new RegExp(`(${patterns.join('|')})`, 'gi');
+            return safeText.replace(regex, '<span class="text-sky-300 font-semibold">$1</span>');
+        }
+
+        function getMatchingQuestionSuggestions(rawQuery) {
+            return rankQuestionsForQuery(rawQuery).slice(0, 8);
+        }
+
+        function renderSearchSuggestions(rawQuery) {
+            const dropdown = document.getElementById('searchSuggestionsDropdown');
+            const listEl = document.getElementById('searchSuggestionsList');
+            if (!dropdown || !listEl) return;
+
+            const trimmed = rawQuery.trim();
+            if (!trimmed) {
+                hideSearchSuggestions();
+                return;
+            }
+
+            const matches = getMatchingQuestionSuggestions(trimmed);
+            currentSearchSuggestions = matches;
+            activeSuggestionIndex = -1;
+
+            if (matches.length === 0) {
+                listEl.innerHTML = `
+                    <div class="px-4 py-3.5 text-xs text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass text-slate-500"></i>
+                        <span>No matching questions found for "<strong class="text-slate-200">${escapeHTML(trimmed)}</strong>"</span>
+                    </div>
+                `;
+                dropdown.classList.remove('hidden');
+                return;
+            }
+
+            listEl.innerHTML = matches.map((m, idx) => {
+                const highlightedTitle = highlightMatchedText(m.qObj.question_text, trimmed);
+                const answerHintBadge = m.matchedAnswerHint
+                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 text-[10px] font-medium shrink-0">Answer: ${escapeHTML(m.matchedAnswerHint)}</span>`
+                    : '';
+
+                return `
+                    <button
+                        type="button"
+                        data-suggestion-idx="${idx}"
+                        onmousedown="event.preventDefault(); selectSearchSuggestion(${idx});"
+                        onmouseenter="setActiveSuggestionIndex(${idx})"
+                        class="search-suggestion-item w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.07] transition-colors"
+                    >
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="text-sm text-white font-medium leading-snug">
+                                ${highlightedTitle}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                                <span class="font-mono text-slate-500">${escapeHTML(m.qObj.date)} • Q#${m.qObj.question_number || '?'}</span>
+                                <span class="text-slate-600">•</span>
+                                <span>${m.totalAnswers} answers</span>
+                                ${answerHintBadge}
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-arrow-turn-down rotate-90 text-xs text-slate-500 shrink-0"></i>
+                    </button>
+                `;
+            }).join('');
+
+            dropdown.classList.remove('hidden');
+        }
+
+        function setActiveSuggestionIndex(idx) {
+            activeSuggestionIndex = idx;
+            const items = document.querySelectorAll('#searchSuggestionsList .search-suggestion-item');
+            items.forEach((el, i) => {
+                if (i === activeSuggestionIndex) {
+                    el.classList.add('bg-white/[0.10]');
+                    el.scrollIntoView({ block: 'nearest' });
+                } else {
+                    el.classList.remove('bg-white/[0.10]');
+                }
+            });
+        }
+
+        function selectSearchSuggestion(idx) {
+            const chosen = currentSearchSuggestions[idx];
+            if (!chosen) return;
+
+            const qObj = chosen.qObj;
+            const input = document.getElementById('questionInput');
+            if (input) {
+                input.value = qObj.question_text;
+                autoResizeSearchBox(input);
+                document.getElementById('clearInputBtn').classList.remove('hidden');
+            }
+
+            hideSearchSuggestions();
+            displayQuestionSet([qObj], qObj.question_text, false);
+            scrollToResultsSection();
+        }
+
         document.getElementById('questionInput').addEventListener('input', (e) => {
             const btn = document.getElementById('clearInputBtn');
             autoResizeSearchBox(e.target);
             if (e.target.value.trim().length > 0) {
                 btn.classList.remove('hidden');
+                renderSearchSuggestions(e.target.value);
             } else {
                 btn.classList.add('hidden');
+                hideSearchSuggestions();
+            }
+        });
+
+        document.getElementById('questionInput').addEventListener('focus', (e) => {
+            if (e.target.value.trim().length > 0) {
+                renderSearchSuggestions(e.target.value);
             }
         });
 
         document.getElementById('questionInput').addEventListener('keydown', (e) => {
+            const dropdown = document.getElementById('searchSuggestionsDropdown');
+            const isOpen = dropdown && !dropdown.classList.contains('hidden') && currentSearchSuggestions.length > 0;
+
+            if (isOpen && e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextIdx = (activeSuggestionIndex + 1) % currentSearchSuggestions.length;
+                setActiveSuggestionIndex(nextIdx);
+                return;
+            }
+            if (isOpen && e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prevIdx = activeSuggestionIndex <= 0
+                    ? currentSearchSuggestions.length - 1
+                    : activeSuggestionIndex - 1;
+                setActiveSuggestionIndex(prevIdx);
+                return;
+            }
+            if (e.key === 'Escape') {
+                hideSearchSuggestions();
+                return;
+            }
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                document.getElementById('searchForm').requestSubmit();
+                if (isOpen && activeSuggestionIndex >= 0) {
+                    selectSearchSuggestion(activeSuggestionIndex);
+                } else {
+                    hideSearchSuggestions();
+                    document.getElementById('searchForm').requestSubmit();
+                }
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const form = document.getElementById('searchForm');
+            if (form && !form.contains(e.target)) {
+                hideSearchSuggestions();
             }
         });
 
         function triggerPresetQuestion(query, showPopup = false, shouldScroll = true) {
+            hideSearchSuggestions();
             const input = document.getElementById('questionInput');
             input.value = query;
             autoResizeSearchBox(input);
@@ -1627,6 +2036,7 @@
          ********************************************************************/
         function handleSearchSubmit(e) {
             e.preventDefault();
+            hideSearchSuggestions();
             const query = document.getElementById('questionInput').value.trim();
             if (!query) return;
             executeQuestionSearch(query, false, true);
@@ -1648,44 +2058,8 @@
         }
 
         function executeQuestionSearch(query, showPopup = false, shouldScroll = true) {
-            const qLower = query.toLowerCase().trim();
-            const queryTokens = qLower.split(/\s+/).filter(w => w.length > 1);
-
-            let bestQuestion = null;
-            let bestScore = 0;
-
-            flattenedQuestions.forEach(qObj => {
-                let score = 0;
-                const qTextLower = qObj.question_text.toLowerCase();
-
-                if (qTextLower === qLower) {
-                    score += 500;
-                } else if (qTextLower.includes(qLower)) {
-                    score += 200;
-                }
-
-                queryTokens.forEach(token => {
-                    if (qTextLower.includes(token)) {
-                        score += 35;
-                    }
-                });
-
-                RARITY_ORDER.forEach(tier => {
-                    (qObj.rarities?.[tier] || []).forEach(ansObj => {
-                        const ansLower = ansObj.answer.toLowerCase();
-                        if (ansLower === qLower) {
-                            score += 180;
-                        } else if (qLower.length >= 3 && ansLower.includes(qLower)) {
-                            score += 40;
-                        }
-                    });
-                });
-
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestQuestion = qObj;
-                }
-            });
+            const ranked = rankQuestionsForQuery(query);
+            const bestQuestion = ranked.length > 0 ? ranked[0].qObj : null;
 
             if (bestQuestion) {
                 displayQuestionSet([bestQuestion], bestQuestion.question_text, showPopup);
@@ -1926,10 +2300,247 @@
             renderAnswersGrid();
         }
 
+        /********************************************************************
+         * THIRD-PARTY DEFINITION ENGINE (DICTIONARY API + WIKIPEDIA REST API)
+         ********************************************************************/
+        const definitionCache = new Map();
+        const definitionInFlight = new Map();
+        const definitionQueue = [];
+        let activeDefinitionRequests = 0;
+        const MAX_CONCURRENT_DEF_REQUESTS = 4;
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function trimDefinitionText(text, maxLen = 190) {
+            if (!text) return '';
+            const cleaned = text.replace(/\s+/g, ' ').trim();
+            if (cleaned.length <= maxLen) return cleaned;
+            const sentenceCut = cleaned.slice(0, maxLen).lastIndexOf('. ');
+            if (sentenceCut > 70) return cleaned.slice(0, sentenceCut + 1);
+            return cleaned.slice(0, maxLen - 1).trimEnd() + '…';
+        }
+
+        function renderDefinitionInnerHTML(defData) {
+            if (!defData) {
+                return `
+                    <div class="space-y-1.5 animate-pulse">
+                        <div class="h-2.5 w-20 rounded-full bg-white/10"></div>
+                        <div class="h-2.5 w-full rounded-full bg-white/10"></div>
+                        <div class="h-2.5 w-4/5 rounded-full bg-white/10"></div>
+                    </div>
+                `;
+            }
+
+            if (defData.status !== 'loaded') {
+                return `
+                    <div class="flex items-center gap-1.5 text-[11px] text-slate-500 italic">
+                        <i class="fa-solid fa-circle-info text-[10px]"></i>
+                        <span>No external definition available.</span>
+                    </div>
+                `;
+            }
+
+            const posTag = defData.partOfSpeech
+                ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/20 text-[10px] font-medium lowercase truncate max-w-[140px]">${escapeHTML(defData.partOfSpeech)}</span>`
+                : '';
+
+            const sourceTag = defData.url
+                ? `<a href="${escapeHTML(defData.url)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-slate-400 hover:text-sky-300 transition-colors inline-flex items-center gap-1 shrink-0" title="Read more on ${escapeHTML(defData.source)}"><span>${escapeHTML(defData.source)}</span><i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>`
+                : `<span class="text-[10px] text-slate-500 shrink-0">${escapeHTML(defData.source)}</span>`;
+
+            return `
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <i class="fa-solid fa-book-open text-[10px] text-sky-300/80 shrink-0"></i>
+                            ${posTag}
+                        </div>
+                        ${sourceTag}
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed line-clamp-3">
+                        ${escapeHTML(defData.text)}
+                    </p>
+                </div>
+            `;
+        }
+
+        async function fetchWikipediaSummary(title) {
+            const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
+            const res = await fetch(url);
+            if (!res.ok) return null;
+            const data = await res.json();
+            if (!data || !data.extract || data.type === 'disambiguation') return null;
+            return {
+                status: 'loaded',
+                text: trimDefinitionText(data.extract, 195),
+                partOfSpeech: data.description ? trimDefinitionText(data.description, 32) : '',
+                source: 'Wikipedia',
+                url: data.content_urls?.desktop?.page || ''
+            };
+        }
+
+        async function fetchThirdPartyDefinition(term) {
+            const cleanTerm = String(term || '').trim();
+            const key = cleanTerm.toLowerCase();
+            if (!key) return { status: 'not_found' };
+            if (definitionCache.has(key)) return definitionCache.get(key);
+            if (definitionInFlight.has(key)) return definitionInFlight.get(key);
+
+            const lookupPromise = (async () => {
+                // 1. Try Free Dictionary API first for single English words
+                if (!cleanTerm.includes(' ') && /^[a-zA-Z-]+$/.test(cleanTerm)) {
+                    try {
+                        const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`);
+                        if (dictRes.ok) {
+                            const dictJson = await dictRes.json();
+                            const firstMeaning = dictJson?.[0]?.meanings?.[0];
+                            const firstDef = firstMeaning?.definitions?.[0]?.definition;
+                            if (firstDef) {
+                                const result = {
+                                    status: 'loaded',
+                                    text: trimDefinitionText(firstDef, 195),
+                                    partOfSpeech: firstMeaning.partOfSpeech || '',
+                                    source: 'Dictionary API',
+                                    url: dictJson?.[0]?.sourceUrls?.[0] || ''
+                                };
+                                definitionCache.set(key, result);
+                                return result;
+                            }
+                        }
+                    } catch (e) {
+                        // Fall through to Wikipedia
+                    }
+                }
+
+                // 2. Try Wikipedia REST Summary API (great for proper nouns, movies, constellations, foods)
+                try {
+                    const directWiki = await fetchWikipediaSummary(cleanTerm);
+                    if (directWiki) {
+                        definitionCache.set(key, directWiki);
+                        return directWiki;
+                    }
+
+                    // 3. Fallback to Wikipedia OpenSearch to resolve alternate titles/capitalization
+                    const searchRes = await fetch(
+                        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(cleanTerm)}&limit=1&namespace=0&format=json&origin=*`
+                    );
+                    if (searchRes.ok) {
+                        const searchJson = await searchRes.json();
+                        const matchedTitle = searchJson?.[1]?.[0];
+                        if (matchedTitle) {
+                            const resolvedWiki = await fetchWikipediaSummary(matchedTitle);
+                            if (resolvedWiki) {
+                                definitionCache.set(key, resolvedWiki);
+                                return resolvedWiki;
+                            }
+                        }
+                    }
+                } catch (e) {
+                    // Ignore network errors and fall back gracefully
+                }
+
+                const notFound = { status: 'not_found', text: '', partOfSpeech: '', source: '', url: '' };
+                definitionCache.set(key, notFound);
+                return notFound;
+            })();
+
+            definitionInFlight.set(key, lookupPromise);
+            try {
+                return await lookupPromise;
+            } finally {
+                definitionInFlight.delete(key);
+            }
+        }
+
+        function processDefinitionQueue() {
+            while (activeDefinitionRequests < MAX_CONCURRENT_DEF_REQUESTS && definitionQueue.length > 0) {
+                const term = definitionQueue.shift();
+                const key = term.toLowerCase();
+                if (definitionCache.has(key)) {
+                    updateDefinitionElementsForTerm(key, definitionCache.get(key));
+                    continue;
+                }
+                activeDefinitionRequests++;
+                fetchThirdPartyDefinition(term)
+                    .then(defData => {
+                        updateDefinitionElementsForTerm(key, defData);
+                    })
+                    .finally(() => {
+                        activeDefinitionRequests--;
+                        processDefinitionQueue();
+                    });
+            }
+        }
+
+        function updateDefinitionElementsForTerm(termKey, defData) {
+            const html = renderDefinitionInnerHTML(defData);
+            document.querySelectorAll('.card-definition-box').forEach(el => {
+                if ((el.dataset.defKey || '') === termKey) {
+                    el.innerHTML = html;
+                    el.dataset.defLoaded = '1';
+                }
+            });
+        }
+
+        function enqueueDefinitionLookup(term) {
+            const cleanTerm = String(term || '').trim();
+            const key = cleanTerm.toLowerCase();
+            if (!key) return;
+            if (definitionCache.has(key)) {
+                updateDefinitionElementsForTerm(key, definitionCache.get(key));
+                return;
+            }
+            if (!definitionQueue.some(t => t.toLowerCase() === key)) {
+                definitionQueue.push(cleanTerm);
+            }
+            processDefinitionQueue();
+        }
+
+        const cardDefinitionObserver = ('IntersectionObserver' in window)
+            ? new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const el = entry.target;
+                        observer.unobserve(el);
+                        if (el.dataset.defLoaded !== '1' && el.dataset.defTerm) {
+                            enqueueDefinitionLookup(el.dataset.defTerm);
+                        }
+                    }
+                });
+            }, { rootMargin: '220px 0px' })
+            : null;
+
+        function observeCardDefinitions(containerEl) {
+            if (!containerEl) return;
+            const boxes = containerEl.querySelectorAll('.card-definition-box');
+            boxes.forEach(box => {
+                if (box.dataset.defLoaded === '1') return;
+                const term = box.dataset.defTerm || '';
+                const key = term.toLowerCase();
+                if (definitionCache.has(key)) {
+                    box.innerHTML = renderDefinitionInnerHTML(definitionCache.get(key));
+                    box.dataset.defLoaded = '1';
+                } else if (cardDefinitionObserver) {
+                    cardDefinitionObserver.observe(box);
+                } else {
+                    enqueueDefinitionLookup(term);
+                }
+            });
+        }
+
         function createAnswerCardHTML(item) {
             const cfg = RARITY_CONFIG[item.rarity] || RARITY_CONFIG["Plankton"];
             const isSaved = savedVault.some(v => v.id === item.id);
             const safeId = item.id.replace(/'/g, "\\'");
+            const defKey = String(item.answerTitle || '').trim().toLowerCase();
+            const cachedDef = definitionCache.get(defKey);
 
             return `
                 <article class="rounded-3xl bg-white/[0.03] backdrop-blur-md ${cfg.cardClass} p-5 sm:p-6 flex flex-col justify-between transition-all duration-300 hover:bg-white/[0.06] hover:-translate-y-1 group">
@@ -1949,6 +2560,16 @@
                         <h4 class="font-display font-extrabold text-xl text-white leading-snug group-hover:text-sky-300 transition-colors pt-1">
                             ${item.answerTitle}
                         </h4>
+
+                        <!-- Live Third-Party Definition Box -->
+                        <div
+                            class="card-definition-box rounded-2xl bg-white/[0.03] border border-white/10 p-3 min-h-[68px]"
+                            data-def-term="${escapeHTML(item.answerTitle)}"
+                            data-def-key="${escapeHTML(defKey)}"
+                            data-def-loaded="${cachedDef ? '1' : '0'}"
+                        >
+                            ${renderDefinitionInnerHTML(cachedDef)}
+                        </div>
 
                         <div class="text-xs text-slate-400 line-clamp-2">
                             "${item.question}"
@@ -2003,6 +2624,7 @@
             const nextBatchCount = Math.min(MAIN_GRID_PAGE_SIZE, remainingCount);
 
             grid.innerHTML = visibleItems.map(item => createAnswerCardHTML(item)).join('');
+            observeCardDefinitions(grid);
 
             if (loadMoreContainer) {
                 if (remainingCount > 0) {
@@ -2053,6 +2675,7 @@
 
             const container = document.getElementById('gachaResultContainer');
             container.innerHTML = createAnswerCardHTML(match);
+            observeCardDefinitions(container);
             document.getElementById('gachaModal').classList.remove('hidden');
         }
 
@@ -2126,6 +2749,7 @@
                 return;
             }
             container.innerHTML = savedVault.map(item => createAnswerCardHTML(item)).join('');
+            observeCardDefinitions(container);
         }
 
         /********************************************************************
