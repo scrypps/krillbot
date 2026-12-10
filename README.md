@@ -17,13 +17,13 @@
 
 # Data Coverage
 
-The local JSON database currently includes trivia data from **July 16 – August 31**:
+The local JSON database currently includes trivia data from **July 16 – September 31**:
 
 | Metric | Total |
 | :--- | :--- |
-| **Days Archived** | 47 |
-| **Total Prompts** | 327 |
-| **Total Answers** | 26,943 |
+| **Days Archived** | 77 |
+| **Total Prompts** | 537 |
+| **Total Answers** | 46,164 |
 
 ---
 
@@ -31,6 +31,6 @@ The local JSON database currently includes trivia data from **July 16 – August
 
 | | |
 | :---: | :---: |
-| <img src="img1.png" alt="Screenshot 1" width="400"> | <img src="img2.png" alt="Screenshot 2" width="400"> |
-| <img src="img3.png" alt="Screenshot 3" width="400"> | <img src="img4.png" alt="Screenshot 4" width="400"> |
-| <img src="img5.png" alt="Screenshot 5" width="400"> | <img src="img6.png" alt="Screenshot 6" width="400"> |
+| <img src="Images/img1.png" alt="Screenshot 1" width="400"> | <img src="Images/img2.png" alt="Screenshot 2" width="400"> |
+| <img src="Images/img3.png" alt="Screenshot 3" width="400"> | <img src="Images/img4.png" alt="Screenshot 4" width="400"> |
+| <img src="Images/img5.png" alt="Screenshot 5" width="400"> | <img src="Images/img6.png" alt="Screenshot 6" width="400"> |
