@@ -8,8 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter, Space Grotesk, plus Krillion Scanner Reference Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Pixelify+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Inter, Space Grotesk, + Scanner Reference Fonts (JetBrains Mono, IBM Plex Mono, Pixelify Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700;800&family=Pixelify+Sans:wght@600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
     <!-- Tone.js for Rarity Sound Effects -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
@@ -163,7 +163,7 @@
                 <div>
                     <div class="flex items-center gap-2.5">
                         <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-white">KrillBot</span>
-                        <span class="text-[10px] font-medium tracking-wider px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">answers.json</span>
+                        <span class="text-[10px] font-medium tracking-wider px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">Local Database</span>
                     </div>
                     <p class="text-xs text-slate-400 hidden sm:block">Minimal Rarity Engine & Live Screen Scanner</p>
                 </div>
@@ -183,7 +183,7 @@
 
                 <div id="apiStatusBadge" class="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-300">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="jsonStatusText" class="text-slate-300">./answers.json Loaded</span>
+                    <span id="jsonStatusText" class="text-slate-300">Local Database Loaded</span>
                 </div>
 
                 <!-- VIEW CALENDAR BUTTON -->
@@ -210,15 +210,17 @@
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
         <!-- Hero Search & Live-Style Rarity Word Slots Section -->
-        <section id="heroSection" class="scroll-mt-24 relative rounded-3xl bg-white/[0.03] backdrop-blur-2xl border border-white/10 p-6 sm:p-10 shadow-2xl overflow-hidden">
-            <!-- Subtle Ambient Light Blurs -->
-            <div class="absolute -top-28 -right-28 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <section id="heroSection" class="scroll-mt-24 relative rounded-3xl bg-white/[0.03] backdrop-blur-2xl border border-white/10 p-6 sm:p-10 shadow-2xl">
+            <!-- Subtle Ambient Light Blurs (clipped inside own wrapper so autocomplete dropdown can overflow cleanly) -->
+            <div class="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
+                <div class="absolute -top-28 -right-28 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl"></div>
+                <div class="absolute -bottom-28 -left-28 w-80 h-80 bg-rose-500/10 rounded-full blur-3xl"></div>
+            </div>
 
             <div class="relative max-w-3xl mx-auto text-center space-y-4 pt-1">
                 <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-sky-300">
                     <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-                    <span>Instant Local Lookup • <code class="text-white font-mono">./answers.json</code></span>
+                    <span>Instant Lookup • <span class="text-white font-semibold">Local Database</span></span>
                 </div>
 
                 <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-normal py-1">
@@ -226,11 +228,24 @@
                 </h1>
                 
                 <p class="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-                    Search any prompt from <code class="text-slate-200">answers.json</code> to view all 6 rarity tiers (<strong>One in a Krillion</strong>, <strong>Deep cut</strong>, <strong>Rare</strong>, <strong>Schooler</strong>, <strong>Too clever</strong>, and <strong>Plankton</strong>)—or click <strong>Go Live</strong> for hands-free screen scanning.
+                    Search any prompt from the <strong class="text-slate-200">Local Database</strong> to view all 6 rarity tiers (<strong>One in a Krillion</strong>, <strong>Deep cut</strong>, <strong>Rare</strong>, <strong>Schooler</strong>, <strong>Too clever</strong>, and <strong>Plankton</strong>)—or click <strong>Go Live</strong> for hands-free screen scanning.
                 </p>
 
-                <!-- Clean Frosted Search Bar Form -->
+                <!-- Clean Frosted Search Bar Form with Live Autocomplete Suggestions -->
                 <form id="searchForm" onsubmit="handleSearchSubmit(event)" class="pt-2 relative z-30">
+                    <!-- "Search with Google" Button (shown above search box when input has text) -->
+                    <div id="googleSearchBtnWrapper" class="hidden mb-2.5 flex items-center justify-center sm:justify-end">
+                        <button
+                            type="button"
+                            onclick="searchWithGoogle()"
+                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 hover:border-sky-400/40 text-xs sm:text-sm font-medium text-slate-100 shadow-lg backdrop-blur-md transition-all active:scale-95"
+                        >
+                            <i class="fa-brands fa-google text-sky-300 text-xs"></i>
+                            <span>Search with Google</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-400"></i>
+                        </button>
+                    </div>
+
                     <div class="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl bg-white/[0.04] border border-white/10 focus-within:border-white/25 focus-within:bg-white/[0.06] backdrop-blur-md transition-all">
                         <div class="relative flex-grow flex items-start">
                             <i class="fa-solid fa-magnifying-glass text-slate-400 ml-4 mr-3 mt-3.5 text-sm"></i>
@@ -238,7 +253,7 @@
                                 id="questionInput" 
                                 rows="1"
                                 autocomplete="off"
-                                placeholder="Try asking about animals that start with K..." 
+                                placeholder="Try asking about pancake type, citrus fruit, or Best Picture..." 
                                 class="w-full bg-transparent text-white placeholder-slate-500 text-sm sm:text-base py-2.5 pr-8 focus:outline-none resize-none overflow-y-auto max-h-40 leading-relaxed"
                                 required
                             ></textarea>
@@ -255,21 +270,21 @@
                         </div>
                     </div>
 
-                    <!-- Live Search Suggestions Dropdown -->
-                    <div id="searchSuggestionsDropdown" class="hidden absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl bg-[#0b101e]/95 backdrop-blur-2xl border border-white/15 shadow-2xl overflow-hidden text-left">
-                        <div class="px-4 py-2 border-b border-white/10 flex items-center justify-between text-[11px] text-slate-400 bg-white/[0.02]">
-                            <span><i class="fa-solid fa-sparkles text-sky-300 mr-1.5"></i>Matching Questions</span>
-                            <span class="hidden sm:inline font-mono text-[10px] text-slate-500">↑↓ navigate • Enter select • Esc close</span>
+                    <!-- Live Autocomplete Suggestions Dropdown -->
+                    <div id="searchSuggestionsDropdown" class="hidden absolute left-0 right-0 top-full mt-2 rounded-2xl bg-[#0b101e] border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden text-left z-50">
+                        <div class="px-4 py-2 bg-[#11182c] border-b border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+                            <span id="suggestionsHeaderLabel"><i class="fa-solid fa-sparkles text-sky-300 mr-1.5"></i>Suggested Prompts</span>
+                            <span class="hidden sm:inline text-slate-500">↑↓ navigate • Enter select • Esc close</span>
                         </div>
-                        <div id="searchSuggestionsList" class="max-h-72 overflow-y-auto divide-y divide-white/5">
-                            <!-- Dynamically populated while typing -->
+                        <div id="searchSuggestionsList" class="max-h-72 overflow-y-auto divide-y divide-white/5 bg-[#0b101e]">
+                            <!-- Dynamically populated clickable suggestions -->
                         </div>
                     </div>
                 </form>
 
-                <!-- Quick Prompt Pills from answers.json -->
+                <!-- Quick Prompt Pills from Local Database -->
                 <div id="presetPillsContainer" class="flex flex-wrap items-center justify-center gap-2 pt-2">
-                    <!-- Dynamically populated from answers.json -->
+                    <!-- Dynamically populated from Local Database -->
                 </div>
             </div>
 
@@ -279,7 +294,7 @@
                     <div class="flex items-center gap-2.5">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                         <h2 class="font-display font-bold text-sm sm:text-base text-slate-300">
-                            Active Prompt: <span id="slotPromptLabel" class="text-white font-extrabold">Loading answers.json...</span>
+                            Active Prompt: <span id="slotPromptLabel" class="text-white font-extrabold">Loading Local Database...</span>
                         </h2>
                     </div>
                     <div class="flex items-center gap-2.5">
@@ -391,7 +406,7 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span id="telemetrySource" class="px-3 py-1 rounded-full bg-white/5 text-slate-300 border border-white/10">Source: ./answers.json</span>
+                <span id="telemetrySource" class="px-3 py-1 rounded-full bg-white/5 text-slate-300 border border-white/10">Source: Local Database</span>
                 <span id="telemetryLatency" class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">Lookup: 1ms</span>
             </div>
         </section>
@@ -402,7 +417,7 @@
                 <i class="fa-solid fa-shrimp text-3xl text-rose-400 animate-bounce"></i>
             </div>
             <div class="space-y-1">
-                <h3 class="font-display font-bold text-xl text-white">Reading local answers.json...</h3>
+                <h3 class="font-display font-bold text-xl text-white">Reading Local Database...</h3>
                 <p id="loadingSubtext" class="text-sm text-slate-400">Mapping all 6 Krillion rarity tiers...</p>
             </div>
         </section>
@@ -474,7 +489,7 @@
                     </button>
                 </div>
 
-                <span id="popupSourceLabel" class="text-[11px] text-slate-400 font-mono">Source: ./answers.json</span>
+                <span id="popupSourceLabel" class="text-[11px] text-slate-400 font-mono">Source: Local Database</span>
             </div>
 
             <!-- Popup Results Body -->
@@ -586,7 +601,7 @@
                     <i class="fa-solid fa-bolt text-amber-300 mr-1"></i>Available Days:
                 </span>
                 <div id="calendarQuickDatePills" class="flex items-center gap-1.5">
-                    <!-- Populated dynamically with date pills from answers.json -->
+                    <!-- Populated dynamically with date pills from Local Database -->
                 </div>
             </div>
 
@@ -631,7 +646,7 @@
                     <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
-                            <span>Has Prompts in <code class="text-slate-200">answers.json</code></span>
+                            <span>Has Prompts in <strong class="text-slate-200">Local Database</strong></span>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span>
@@ -652,7 +667,7 @@
                         </span>
                     </div>
 
-                    <!-- Day Questions & Rarity Word Pills Accordion/List -->
+                    <!-- Day Questions & Rarity Word Pills List -->
                     <div id="calendarDayQuestionsList" class="space-y-4">
                         <!-- Dynamically populated with every question & all 6 rarity answer slots for the selected day -->
                     </div>
@@ -698,20 +713,15 @@
             </div>
 
             <!-- Collapsible Scanner Vision Preview (Hidden by default to keep UI minimal like Gemini Live) -->
-            <div id="liveVisionDrawer" class="hidden w-full max-w-xl rounded-2xl bg-black/60 border border-white/10 p-3.5 space-y-2.5">
-                <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 gap-2">
-                    <span><i class="fa-solid fa-crosshairs text-rose-400 mr-1"></i>Full-Box Multi-Line Letter Scanner (12×14 NCC)</span>
-                    <span id="liveScanStats" class="font-mono text-emerald-400 truncate">0 lines • 0 glyphs</span>
+            <div id="liveVisionDrawer" class="hidden w-full max-w-lg rounded-2xl bg-black/60 border border-white/10 p-3 space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                    <span><i class="fa-solid fa-crosshairs text-rose-400 mr-1"></i>Multi-Font Full-Box Scanner (v2)</span>
+                    <span id="liveScanStats" class="font-mono text-emerald-400">0 glyphs</span>
                 </div>
                 <!-- Hidden video element for screen stream -->
                 <video id="liveScreenVideo" class="hidden" autoplay playsinline muted></video>
-                <!-- Visible cropped prompt & letter segmentation canvas -->
-                <canvas id="liveScannerCanvas" class="w-full h-36 rounded-xl bg-slate-950 object-contain border border-slate-800"></canvas>
-                <!-- Live Raw Decoded Letters Readout -->
-                <div class="flex items-center justify-between text-[11px] px-1 pt-0.5 text-slate-400 font-mono">
-                    <span id="liveRawDecodedText" class="truncate text-sky-300">Decoded: —</span>
-                    <span id="liveFontBankStatus" class="shrink-0 text-slate-500">4-Font Bank Ready</span>
-                </div>
+                <!-- Visible cropped prompt & multi-line letter segmentation canvas -->
+                <canvas id="liveScannerCanvas" class="w-full h-32 rounded-xl bg-slate-950 object-contain border border-slate-800"></canvas>
             </div>
 
             <!-- Minimal Live Answer Pills (Shown automatically once prompt is recognized) -->
@@ -753,7 +763,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-shrimp text-rose-400"></i>
-                <span><strong class="text-slate-300">KrillBot</strong> — Powered 100% by local <code class="text-slate-300">./answers.json</code></span>
+                <span><strong class="text-slate-300">KrillBot</strong> — Powered 100% by the <span class="text-slate-300 font-medium">Local Database</span></span>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-slate-400">
                 <span>👑 One in a Krillion (100)</span>
@@ -768,7 +778,7 @@
 
     <script>
         /********************************************************************
-         * KRILLBOT CONFIGURATION & LOCAL ./answers.json LOADER
+         * KRILLBOT CONFIGURATION & LOCAL DATABASE LOADER
          ********************************************************************/
         let rawJsonData = [];
         let flattenedQuestions = [];
@@ -778,7 +788,7 @@
         let soundEnabled = true;
         let savedVault = [];
         let currentPromptText = "";
-        let currentSourceLabel = "./answers.json";
+        let currentSourceLabel = "Local Database";
         let lastLatencyMs = 1;
 
         // Pagination & Load More State
@@ -797,7 +807,13 @@
         let currentCalendarMonth = new Date().getMonth();
         let selectedCalendarDateStr = "";
 
-        // Ordered Rarity Keys matching answers.json
+        // Autocomplete & IDF Search Index State
+        let activeSuggestionIndex = -1;
+        let currentSuggestions = [];
+        let searchIdfMap = new Map();
+        let indexedSearchQuestions = [];
+
+        // Ordered Rarity Keys matching Local Database
         const RARITY_ORDER = [
             "One in a Krillion",
             "Deep cut",
@@ -807,7 +823,7 @@
             "Plankton"
         ];
 
-        // Rarity Configuration Metadata matching answers.json keys and points
+        // Rarity Configuration Metadata
         const RARITY_CONFIG = {
             "One in a Krillion": {
                 key: "One in a Krillion",
@@ -890,7 +906,7 @@
         };
 
         /********************************************************************
-         * FETCH ./answers.json FROM THE SAME FOLDER (NO FALLBACK)
+         * FETCH LOCAL DATABASE (./answers.json)
          ********************************************************************/
         async function loadAnswersJsonFile() {
             const statusTextEl = document.getElementById('jsonStatusText');
@@ -902,7 +918,7 @@
                 }
                 rawJsonData = await response.json();
                 if (statusTextEl) {
-                    statusTextEl.textContent = './answers.json Ready';
+                    statusTextEl.textContent = 'Local Database Ready';
                     statusTextEl.className = 'text-slate-200 font-medium';
                 }
 
@@ -924,24 +940,24 @@
                 buildCalendarIndexFromJson();
                 populateControlsFromJson();
             } catch (err) {
-                console.error('Error loading ./answers.json:', err);
+                console.error('Error loading Local Database:', err);
                 rawJsonData = [];
                 flattenedQuestions = [];
 
                 if (statusTextEl) {
-                    statusTextEl.textContent = 'Error loading ./answers.json';
+                    statusTextEl.textContent = 'Error loading Local Database';
                     statusTextEl.className = 'text-rose-400 font-semibold';
                 }
                 if (badgeEl) {
                     badgeEl.innerHTML = `
                         <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                        <span id="jsonStatusText" class="text-rose-400 font-semibold">Error loading ./answers.json</span>
+                        <span id="jsonStatusText" class="text-rose-400 font-semibold">Error loading Local Database</span>
                     `;
                 }
 
                 const slotPromptLabel = document.getElementById('slotPromptLabel');
                 if (slotPromptLabel) {
-                    slotPromptLabel.textContent = 'Error: Failed to load ./answers.json';
+                    slotPromptLabel.textContent = 'Error: Failed to load Local Database';
                     slotPromptLabel.className = 'text-rose-400 font-extrabold normal-case';
                 }
 
@@ -950,8 +966,8 @@
                     slotsGrid.innerHTML = `
                         <div class="col-span-full rounded-2xl bg-rose-500/10 border border-rose-500/30 p-6 text-center space-y-2 backdrop-blur-md">
                             <i class="fa-solid fa-triangle-exclamation text-2xl text-rose-400"></i>
-                            <div class="font-display font-bold text-rose-200 text-base">Error: Could not fetch <code class="font-mono text-rose-300">./answers.json</code></div>
-                            <p class="text-xs text-rose-300/80">Make sure <code class="font-mono">answers.json</code> is in the same folder and served over a local web server (${err.message}).</p>
+                            <div class="font-display font-bold text-rose-200 text-base">Error: Could not load the Local Database</div>
+                            <p class="text-xs text-rose-300/80">Make sure the database file is in the same folder and served over a local web server (${err.message}).</p>
                         </div>
                     `;
                 }
@@ -961,13 +977,13 @@
                     answersGrid.innerHTML = `
                         <div class="col-span-full rounded-3xl bg-rose-500/10 border border-rose-500/30 p-12 text-center space-y-3 backdrop-blur-md">
                             <i class="fa-solid fa-circle-exclamation text-4xl text-rose-400"></i>
-                            <h4 class="font-display font-bold text-lg text-white">Error loading ./answers.json</h4>
-                            <p class="text-sm text-slate-300">Unable to fetch <code class="text-rose-300 font-mono">./answers.json</code> (${err.message}).</p>
+                            <h4 class="font-display font-bold text-lg text-white">Error loading Local Database</h4>
+                            <p class="text-sm text-slate-300">Unable to load the Local Database (${err.message}).</p>
                         </div>
                     `;
                 }
 
-                showToast('Error: Failed to fetch ./answers.json', true);
+                showToast('Error: Failed to load Local Database', true);
             }
         }
 
@@ -976,7 +992,7 @@
             if (pillsContainer) {
                 const samplePrompts = flattenedQuestions.slice(0, 6);
                 const pillsHTML = samplePrompts.map(q => {
-                    const safeQ = q.question_text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    const safeQ = q.question_text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                     const shortLabel = q.question_text.length > 34 ? q.question_text.slice(0, 34) + '…' : q.question_text;
                     return `
                         <button type="button" onclick="triggerPresetQuestion('${safeQ}', false)" class="text-xs px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 transition-all" title="${q.question_text.replace(/"/g, '&quot;')}">
@@ -1001,7 +1017,531 @@
         }
 
         /********************************************************************
-         * CUSTOM ARCHIVE CALENDAR ENGINE FOR ./answers.json
+         * SMART IDF-WEIGHTED, STOPWORD-AWARE & TYPO-TOLERANT SEARCH ENGINE
+         * Ensures specific keywords (e.g., "pancake") strongly outrank
+         * generic filler words (e.g., "type", "name", "kind", "of").
+         ********************************************************************/
+        const SEARCH_FILLER_WORDS = new Set([
+            "a", "an", "the", "of", "in", "on", "at", "to", "for", "from", "with", "by", "or", "and",
+            "that", "which", "who", "what", "where", "when", "is", "are", "was", "were", "be", "has", "have",
+            "name", "list", "give", "find", "type", "types", "kind", "kinds", "sort", "sorts",
+            "thing", "things", "something", "someone", "anything", "any", "one", "word", "words",
+            "starts", "start", "starting", "begins", "begin", "beginning", "ends", "end", "ending",
+            "famous", "common", "popular", "known", "well", "used", "found", "made", "called"
+        ]);
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function stemSearchWord(word) {
+            let w = String(word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (w.length <= 3) return w;
+            if (w.endsWith('ies') && w.length > 4) return w.slice(0, -3) + 'y';
+            if (w.endsWith('es') && w.length > 4 && /(sh|ch|x|z|s)es$/.test(w)) return w.slice(0, -2);
+            if (w.endsWith('s') && !w.endsWith('ss') && !w.endsWith('us') && w.length > 3) return w.slice(0, -1);
+            if (w.endsWith('ing') && w.length > 5) return w.slice(0, -3);
+            if (w.endsWith('ed') && w.length > 4) return w.slice(0, -2);
+            return w;
+        }
+
+        function tokenizeForSearch(text) {
+            return String(text || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .split(/\s+/)
+                .filter(Boolean);
+        }
+
+        function buildSearchIndex() {
+            searchIdfMap = new Map();
+            const docFreq = new Map();
+            const totalDocs = Math.max(1, flattenedQuestions.length);
+
+            indexedSearchQuestions = flattenedQuestions.map(qObj => {
+                const rawTokens = tokenizeForSearch(qObj.question_text);
+                const stems = rawTokens.map(stemSearchWord);
+                const uniqueStems = new Set(stems);
+
+                uniqueStems.forEach(st => {
+                    docFreq.set(st, (docFreq.get(st) || 0) + 1);
+                });
+
+                const answerEntries = [];
+                let totalAnswerCount = 0;
+                RARITY_ORDER.forEach(tier => {
+                    const list = qObj.rarities?.[tier] || [];
+                    totalAnswerCount += list.length;
+                    list.forEach(a => {
+                        const ansText = typeof a === 'string' ? a : (a.answer || '');
+                        if (ansText) {
+                            answerEntries.push({
+                                raw: ansText,
+                                lower: ansText.toLowerCase(),
+                                stems: tokenizeForSearch(ansText).map(stemSearchWord),
+                                rarity: tier
+                            });
+                        }
+                    });
+                });
+
+                return {
+                    qObj,
+                    lower: qObj.question_text.toLowerCase(),
+                    rawTokens,
+                    stems,
+                    uniqueStems,
+                    answerEntries,
+                    totalAnswerCount
+                };
+            });
+
+            docFreq.forEach((df, stem) => {
+                const idf = Math.log((totalDocs + 1) / (df + 1)) + 1.0;
+                searchIdfMap.set(stem, idf);
+            });
+        }
+
+        function getTokenWeight(rawTok, stem) {
+            const isFiller = SEARCH_FILLER_WORDS.has(rawTok) || SEARCH_FILLER_WORDS.has(stem);
+            if (isFiller) return 0.14;
+            const idf = searchIdfMap.get(stem);
+            // Unseen or rare specific words get high IDF weight
+            return idf !== undefined ? Math.max(1.2, idf * 1.45) : 3.2;
+        }
+
+        function scoreQuestionAgainstQuery(entry, qLower, queryTokens) {
+            const contentTokens = queryTokens.filter(t => !t.isFiller);
+            const hasContentTokens = contentTokens.length > 0;
+
+            let score = 0;
+            let contentMatches = 0;
+            let fillerMatches = 0;
+            let matchedAnswerBadge = null;
+
+            // 1. Exact / substring prompt match boosts
+            if (entry.lower === qLower) {
+                score += 1200;
+            } else if (entry.lower.includes(qLower) && qLower.length >= 3) {
+                score += 420;
+            }
+
+            // 2. Token-by-token IDF-weighted prompt matching (exact, stem, prefix, fuzzy)
+            for (const qt of queryTokens) {
+                let bestTokMatch = 0;
+
+                if (entry.rawTokens.includes(qt.raw) || entry.uniqueStems.has(qt.stem)) {
+                    bestTokMatch = 1.0;
+                } else {
+                    for (let i = 0; i < entry.stems.length; i++) {
+                        const docRaw = entry.rawTokens[i];
+                        const docStem = entry.stems[i];
+
+                        if (qt.raw.length >= 2 && (docRaw.startsWith(qt.raw) || docStem.startsWith(qt.stem))) {
+                            bestTokMatch = Math.max(bestTokMatch, 0.85);
+                        } else if (qt.raw.length >= 4 && docRaw.includes(qt.raw)) {
+                            bestTokMatch = Math.max(bestTokMatch, 0.72);
+                        } else if (!qt.isFiller && qt.stem.length >= 4 && Math.abs(docStem.length - qt.stem.length) <= 2) {
+                            const sim = computeStringSimilarity(qt.stem, docStem);
+                            if (sim >= 0.76) {
+                                bestTokMatch = Math.max(bestTokMatch, sim * 0.82);
+                            }
+                        }
+                    }
+                }
+
+                if (bestTokMatch > 0) {
+                    score += bestTokMatch * qt.weight * 80;
+                    if (qt.isFiller) fillerMatches++;
+                    else contentMatches++;
+                }
+            }
+
+            // 3. Content coverage bonus: reward prompts that match ALL specific keywords
+            if (hasContentTokens && contentMatches > 0) {
+                const coverage = contentMatches / contentTokens.length;
+                score += coverage * 160;
+                if (contentMatches === contentTokens.length) {
+                    score += 120;
+                }
+            }
+
+            // 4. Answer-word fallback matching (helps if user types a specific answer word)
+            if (qLower.length >= 3) {
+                for (let i = 0; i < entry.answerEntries.length; i++) {
+                    const ans = entry.answerEntries[i];
+                    if (ans.lower === qLower) {
+                        score += 240;
+                        matchedAnswerBadge = ans.raw;
+                        break;
+                    } else if (hasContentTokens && contentMatches === 0 && ans.lower.includes(qLower)) {
+                        score += 95;
+                        matchedAnswerBadge = ans.raw;
+                        break;
+                    } else if (hasContentTokens && contentMatches === 0 && contentTokens.every(ct => ans.stems.includes(ct.stem))) {
+                        score += 130;
+                        matchedAnswerBadge = ans.raw;
+                        break;
+                    }
+                }
+            }
+
+            return {
+                qObj: entry.qObj,
+                score,
+                contentMatches,
+                fillerMatches,
+                hasContentTokens,
+                matchedAnswerBadge,
+                totalAnswerCount: entry.totalAnswerCount
+            };
+        }
+
+        function rankQuestionsForQuery(query, limit = 8) {
+            const qLower = String(query || '').toLowerCase().trim();
+            if (!qLower || indexedSearchQuestions.length === 0) return [];
+
+            const rawToks = tokenizeForSearch(qLower);
+            if (rawToks.length === 0) return [];
+
+            const queryTokens = rawToks.map(raw => {
+                const stem = stemSearchWord(raw);
+                const isFiller = SEARCH_FILLER_WORDS.has(raw) || SEARCH_FILLER_WORDS.has(stem);
+                return {
+                    raw,
+                    stem,
+                    isFiller,
+                    weight: getTokenWeight(raw, stem)
+                };
+            });
+
+            const scored = [];
+            let anyContentMatchExists = false;
+
+            for (let i = 0; i < indexedSearchQuestions.length; i++) {
+                const res = scoreQuestionAgainstQuery(indexedSearchQuestions[i], qLower, queryTokens);
+                if (res.score > 0) {
+                    if (res.contentMatches > 0 || res.matchedAnswerBadge) {
+                        anyContentMatchExists = true;
+                    }
+                    scored.push(res);
+                }
+            }
+
+            // If user typed specific keywords (like "pancake type"), drop filler-only matches ("Name a type of...")
+            const filtered = anyContentMatchExists
+                ? scored.filter(item => !item.hasContentTokens || item.contentMatches > 0 || item.matchedAnswerBadge)
+                : scored;
+
+            filtered.sort((a, b) => b.score - a.score);
+            return filtered.slice(0, limit);
+        }
+
+        function highlightQueryMatches(text, query) {
+            const safeText = escapeHtml(text);
+            const rawToks = tokenizeForSearch(query)
+                .filter(t => t.length >= 2 && !SEARCH_FILLER_WORDS.has(t));
+            if (rawToks.length === 0) return safeText;
+
+            const escapedToks = rawToks
+                .sort((a, b) => b.length - a.length)
+                .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const regex = new RegExp(`(${escapedToks.join('|')})`, 'gi');
+            return safeText.replace(regex, '<mark class="bg-sky-400/25 text-sky-200 rounded px-0.5 font-semibold">$1</mark>');
+        }
+
+        function updateSearchSuggestions(query) {
+            const dropdown = document.getElementById('searchSuggestionsDropdown');
+            const listEl = document.getElementById('searchSuggestionsList');
+            const headerEl = document.getElementById('suggestionsHeaderLabel');
+            if (!dropdown || !listEl) return;
+
+            const trimmed = String(query || '').trim();
+            if (!trimmed || flattenedQuestions.length === 0) {
+                hideSearchSuggestions();
+                return;
+            }
+
+            currentSuggestions = rankQuestionsForQuery(trimmed, 8);
+            activeSuggestionIndex = -1;
+
+            if (currentSuggestions.length === 0) {
+                dropdown.classList.remove('hidden');
+                if (headerEl) {
+                    headerEl.innerHTML = `<i class="fa-solid fa-magnifying-glass text-slate-400 mr-1.5"></i>No matching prompts found`;
+                }
+                listEl.innerHTML = `
+                    <div class="px-4 py-4 text-xs text-slate-400 text-center">
+                        No prompts match "<span class="text-white">${escapeHtml(trimmed)}</span>" in the Local Database.
+                    </div>
+                `;
+                return;
+            }
+
+            if (headerEl) {
+                headerEl.innerHTML = `<i class="fa-solid fa-sparkles text-sky-300 mr-1.5"></i>Top ${currentSuggestions.length} Matching Prompt${currentSuggestions.length === 1 ? '' : 's'}`;
+            }
+
+            listEl.innerHTML = currentSuggestions.map((item, idx) => {
+                const highlighted = highlightQueryMatches(item.qObj.question_text, trimmed);
+                const answerTag = item.matchedAnswerBadge
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 text-[10px] font-medium shrink-0">Answer: ${escapeHtml(item.matchedAnswerBadge)}</span>`
+                    : '';
+
+                return `
+                    <button
+                        type="button"
+                        data-suggestion-idx="${idx}"
+                        onmousedown="event.preventDefault(); selectSearchSuggestion(${idx});"
+                        onmouseenter="setActiveSuggestionIndex(${idx})"
+                        class="suggestion-item w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.07] transition-colors"
+                    >
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="text-xs sm:text-sm text-slate-100 font-medium leading-snug">
+                                ${highlighted}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                                <span class="font-mono">${escapeHtml(item.qObj.date)} • Q#${item.qObj.question_number || 1}</span>
+                                <span>•</span>
+                                <span>${item.totalAnswerCount} answers</span>
+                                ${answerTag}
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-arrow-turn-down -rotate-90 text-slate-500 text-xs shrink-0"></i>
+                    </button>
+                `;
+            }).join('');
+
+            dropdown.classList.remove('hidden');
+        }
+
+        function hideSearchSuggestions() {
+            const dropdown = document.getElementById('searchSuggestionsDropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+            activeSuggestionIndex = -1;
+            currentSuggestions = [];
+        }
+
+        function setActiveSuggestionIndex(idx) {
+            activeSuggestionIndex = idx;
+            const items = document.querySelectorAll('#searchSuggestionsList .suggestion-item');
+            items.forEach((el, i) => {
+                if (i === idx) {
+                    el.classList.add('bg-white/[0.10]');
+                    el.scrollIntoView({ block: 'nearest' });
+                } else {
+                    el.classList.remove('bg-white/[0.10]');
+                }
+            });
+        }
+
+        function selectSearchSuggestion(idx) {
+            const item = currentSuggestions[idx];
+            if (!item || !item.qObj) return;
+            const input = document.getElementById('questionInput');
+            if (input) {
+                input.value = item.qObj.question_text;
+                autoResizeSearchBox(input);
+                syncSearchInputControls();
+            }
+            hideSearchSuggestions();
+            displayQuestionSet([item.qObj], item.qObj.question_text, false);
+            scrollToResultsSection();
+        }
+
+        document.addEventListener('click', (e) => {
+            const form = document.getElementById('searchForm');
+            if (form && !form.contains(e.target)) {
+                hideSearchSuggestions();
+            }
+        });
+
+        /********************************************************************
+         * THIRD-PARTY DEFINITIONS ENGINE (FREE DICTIONARY API + WIKIPEDIA)
+         * Lazy-loads definitions for visible cards with caching & queue limit
+         ********************************************************************/
+        const definitionCache = new Map(); // normalizedTerm -> { status, text, tag, source, url }
+        const definitionQueue = [];
+        let activeDefinitionFetches = 0;
+        const MAX_CONCURRENT_DEF_FETCHES = 4;
+        let definitionObserver = null;
+
+        function normalizeDefKey(term) {
+            return String(term || '').trim().toLowerCase();
+        }
+
+        function truncateDefinition(text, maxLen = 175) {
+            const clean = String(text || '').replace(/\s+/g, ' ').trim();
+            if (clean.length <= maxLen) return clean;
+            return clean.slice(0, maxLen - 1).replace(/\s+\S*$/, '') + '…';
+        }
+
+        async function fetchThirdPartyDefinition(rawTerm) {
+            const key = normalizeDefKey(rawTerm);
+            if (!key) return { status: 'none' };
+
+            if (definitionCache.has(key)) {
+                return definitionCache.get(key);
+            }
+
+            const cleanTerm = String(rawTerm).trim();
+            const isSingleWord = /^[a-zA-Z'-]+$/.test(cleanTerm);
+
+            // 1. Try Free Dictionary API first for single English words
+            if (isSingleWord) {
+                try {
+                    const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanTerm.toLowerCase())}`);
+                    if (dictRes.ok) {
+                        const dictJson = await dictRes.json();
+                        if (Array.isArray(dictJson) && dictJson.length > 0) {
+                            const entry = dictJson[0];
+                            const meaning = (entry.meanings || []).find(m => m.definitions && m.definitions.length > 0);
+                            if (meaning) {
+                                const defObj = {
+                                    status: 'ok',
+                                    tag: meaning.partOfSpeech || 'definition',
+                                    text: truncateDefinition(meaning.definitions[0].definition),
+                                    source: 'Dictionary',
+                                    url: (entry.sourceUrls && entry.sourceUrls[0]) || `https://en.wiktionary.org/wiki/${encodeURIComponent(cleanTerm.toLowerCase())}`
+                                };
+                                definitionCache.set(key, defObj);
+                                return defObj;
+                            }
+                        }
+                    }
+                } catch (e) {
+                    // Fall through to Wikipedia
+                }
+            }
+
+            // 2. Fallback to Wikipedia REST Summary API (great for multi-word answers, foods, movies, constellations)
+            try {
+                const wikiTitle = cleanTerm.replace(/\s+/g, '_');
+                let wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
+                let wikiData = wikiRes.ok ? await wikiRes.json() : null;
+
+                // If direct lookup missed or hit a disambiguation page, resolve via Wikipedia OpenSearch
+                if (!wikiData || !wikiData.extract || wikiData.type === 'disambiguation') {
+                    const searchRes = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(cleanTerm)}&limit=3&namespace=0&format=json&origin=*`);
+                    if (searchRes.ok) {
+                        const searchJson = await searchRes.json();
+                        const titles = Array.isArray(searchJson[1]) ? searchJson[1] : [];
+                        for (const candidateTitle of titles) {
+                            const candRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(candidateTitle.replace(/\s+/g, '_'))}`);
+                            if (candRes.ok) {
+                                const candData = await candRes.json();
+                                if (candData && candData.extract && candData.type !== 'disambiguation') {
+                                    wikiData = candData;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (wikiData && wikiData.extract) {
+                    const defObj = {
+                        status: 'ok',
+                        tag: wikiData.description ? truncateDefinition(wikiData.description, 32) : 'encyclopedia',
+                        text: truncateDefinition(wikiData.extract),
+                        source: 'Wikipedia',
+                        url: wikiData.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiTitle)}`
+                    };
+                    definitionCache.set(key, defObj);
+                    return defObj;
+                }
+            } catch (e) {
+                // Ignore network errors
+            }
+
+            const missObj = { status: 'none' };
+            definitionCache.set(key, missObj);
+            return missObj;
+        }
+
+        function renderDefinitionIntoSlot(slotEl, defObj) {
+            if (!slotEl) return;
+            if (!defObj || defObj.status !== 'ok') {
+                slotEl.innerHTML = `<span class="text-[11px] text-slate-500 italic">No external definition found.</span>`;
+                return;
+            }
+            slotEl.innerHTML = `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] uppercase tracking-wider font-semibold text-sky-300/90 truncate">${escapeHtml(defObj.tag)}</span>
+                        <a href="${escapeHtml(defObj.url)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-slate-400 hover:text-sky-300 transition-colors shrink-0 flex items-center gap-1">
+                            <span>${escapeHtml(defObj.source)}</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                        </a>
+                    </div>
+                    <p class="text-xs text-slate-300/90 leading-relaxed line-clamp-3">${escapeHtml(defObj.text)}</p>
+                </div>
+            `;
+        }
+
+        function processDefinitionQueue() {
+            while (activeDefinitionFetches < MAX_CONCURRENT_DEF_FETCHES && definitionQueue.length > 0) {
+                const job = definitionQueue.shift();
+                if (!job || !document.body.contains(job.slotEl)) continue;
+
+                activeDefinitionFetches++;
+                fetchThirdPartyDefinition(job.term)
+                    .then(defObj => {
+                        if (document.body.contains(job.slotEl)) {
+                            renderDefinitionIntoSlot(job.slotEl, defObj);
+                        }
+                    })
+                    .finally(() => {
+                        activeDefinitionFetches--;
+                        processDefinitionQueue();
+                    });
+            }
+        }
+
+        function observeCardDefinitions(containerEl) {
+            if (!containerEl) return;
+            const slots = containerEl.querySelectorAll('.card-definition-slot[data-def-term]');
+            if (slots.length === 0) return;
+
+            if (!definitionObserver && typeof IntersectionObserver !== 'undefined') {
+                definitionObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        const slotEl = entry.target;
+                        definitionObserver.unobserve(slotEl);
+                        const term = slotEl.getAttribute('data-def-term');
+                        const key = normalizeDefKey(term);
+                        if (definitionCache.has(key)) {
+                            renderDefinitionIntoSlot(slotEl, definitionCache.get(key));
+                        } else {
+                            definitionQueue.push({ slotEl, term });
+                            processDefinitionQueue();
+                        }
+                    });
+                }, { rootMargin: '140px 0px' });
+            }
+
+            slots.forEach(slotEl => {
+                const term = slotEl.getAttribute('data-def-term');
+                const key = normalizeDefKey(term);
+                if (definitionCache.has(key)) {
+                    renderDefinitionIntoSlot(slotEl, definitionCache.get(key));
+                } else if (definitionObserver) {
+                    definitionObserver.observe(slotEl);
+                } else {
+                    definitionQueue.push({ slotEl, term });
+                    processDefinitionQueue();
+                }
+            });
+        }
+
+        /********************************************************************
+         * CUSTOM ARCHIVE CALENDAR ENGINE FOR LOCAL DATABASE
          ********************************************************************/
         function parseDateStringSafely(dateStr) {
             if (!dateStr) return null;
@@ -1145,7 +1685,7 @@
             if (!container) return;
 
             if (sortedAvailableDates.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-500 italic">No dates found in answers.json</span>`;
+                container.innerHTML = `<span class="text-xs text-slate-500 italic">No dates found in Local Database</span>`;
                 return;
             }
 
@@ -1211,7 +1751,7 @@
                                     ? 'bg-white text-slate-950 font-extrabold shadow-lg shadow-white/15 scale-[1.03] ring-2 ring-sky-300'
                                     : 'bg-sky-500/15 hover:bg-sky-500/25 text-white border border-sky-400/30 hover:border-sky-300/60'
                             }"
-                            title="${entry.rawDateStr} • ${qCount} Prompts in answers.json"
+                            title="${entry.rawDateStr} • ${qCount} Prompts in Local Database"
                         >
                             <div class="w-full flex items-center justify-between px-1">
                                 <span class="text-xs sm:text-sm font-display font-bold">${day}</span>
@@ -1277,7 +1817,7 @@
                                     class="px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-all active:scale-95 ${cfg.wordPillBg}"
                                     title="Click to copy '${word.replace(/"/g, '&quot;')}'"
                                 >
-                                    ${word}
+                                    ${escapeHtml(word)}
                                 </button>
                             `;
                         }).join('')
@@ -1307,7 +1847,7 @@
                                     Q#${qObj.question_number || (qIdx + 1)}
                                 </span>
                                 <h5 class="font-display font-bold text-base text-white leading-snug">
-                                    ${qObj.question_text}
+                                    ${escapeHtml(qObj.question_text)}
                                 </h5>
                             </div>
                             <button
@@ -1396,7 +1936,7 @@
         }
 
         /********************************************************************
-         * UTILITIES & UI HELPERS
+         * UTILITIES & SEARCH INPUT INTERACTIONS
          ********************************************************************/
         function showToast(message, isError = false) {
             const box = document.getElementById('toastBox');
@@ -1412,11 +1952,35 @@
             }, 3200);
         }
 
+        function syncSearchInputControls() {
+            const input = document.getElementById('questionInput');
+            const clearBtn = document.getElementById('clearInputBtn');
+            const googleWrapper = document.getElementById('googleSearchBtnWrapper');
+            const hasText = Boolean(input && input.value.trim().length > 0);
+
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', !hasText);
+            }
+            if (googleWrapper) {
+                googleWrapper.classList.toggle('hidden', !hasText);
+            }
+        }
+
+        function searchWithGoogle() {
+            const input = document.getElementById('questionInput');
+            const question = input ? input.value.trim() : '';
+            if (!question) return;
+
+            const googleQuery = `1 in a krillion/niche answer for ${question}`;
+            const url = `https://www.google.com/search?q=${encodeURIComponent(googleQuery)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
         function clearSearchInput() {
             const input = document.getElementById('questionInput');
             input.value = '';
             autoResizeSearchBox(input);
-            document.getElementById('clearInputBtn').classList.add('hidden');
+            syncSearchInputControls();
             hideSearchSuggestions();
             input.focus();
         }
@@ -1427,392 +1991,37 @@
             el.style.height = Math.min(el.scrollHeight, 160) + 'px';
         }
 
-        /********************************************************************
-         * SMART IDF-WEIGHTED & STOPWORD-AWARE SEARCH ENGINE
-         ********************************************************************/
-        const SEARCH_STOP_WORDS = new Set([
-            'a', 'an', 'the', 'of', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'from',
-            'or', 'and', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
-            'that', 'which', 'who', 'whom', 'whose', 'what', 'where', 'when', 'why', 'how',
-            'name', 'give', 'list', 'tell', 'find', 'pick', 'say', 'mention',
-            'type', 'types', 'kind', 'kinds', 'sort', 'sorts', 'category', 'categories',
-            'thing', 'things', 'something', 'someone', 'anything', 'any', 'one', 'some',
-            'example', 'examples', 'prompt', 'question', 'answer', 'answers', 'word', 'words',
-            'has', 'have', 'had', 'do', 'does', 'did', 'can', 'could', 'would', 'should',
-            'you', 'your', 'it', 'its', 'this', 'these', 'those', 'starts', 'starting', 'start'
-        ]);
-
-        let searchIndexCache = [];
-        let searchDocFreq = new Map();
-
-        function normalizeSearchWords(text) {
-            return String(text || '')
-                .toLowerCase()
-                .replace(/[^a-z0-9\s]/g, ' ')
-                .split(/\s+/)
-                .filter(Boolean);
-        }
-
-        function stemSearchWord(word) {
-            if (!word || word.length <= 3) return word;
-            if (word.endsWith('ies') && word.length > 4) return word.slice(0, -3) + 'y';
-            if (word.endsWith('es') && word.length > 4 && /(s|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2);
-            if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1);
-            if (word.endsWith('ing') && word.length > 5) return word.slice(0, -3);
-            if (word.endsWith('ed') && word.length > 4) return word.slice(0, -2);
-            return word;
-        }
-
-        function buildSearchIndex() {
-            searchDocFreq = new Map();
-            searchIndexCache = flattenedQuestions.map(qObj => {
-                const qTextLower = String(qObj.question_text || '').toLowerCase();
-                const words = normalizeSearchWords(qTextLower);
-                const stems = words.map(stemSearchWord);
-                const uniqueStems = new Set(stems);
-
-                uniqueStems.forEach(st => {
-                    searchDocFreq.set(st, (searchDocFreq.get(st) || 0) + 1);
-                });
-
-                const answersList = [];
-                RARITY_ORDER.forEach(tier => {
-                    const list = qObj.rarities?.[tier] || [];
-                    list.forEach(entry => {
-                        const rawAns = typeof entry === 'string' ? entry : entry.answer;
-                        if (rawAns) {
-                            const ansLower = String(rawAns).toLowerCase();
-                            const ansWords = normalizeSearchWords(ansLower);
-                            answersList.push({
-                                raw: rawAns,
-                                lower: ansLower,
-                                words: ansWords,
-                                stems: ansWords.map(stemSearchWord)
-                            });
-                        }
-                    });
-                });
-
-                return {
-                    qObj,
-                    qTextLower,
-                    words,
-                    stems,
-                    wordSet: new Set(words),
-                    stemSet: uniqueStems,
-                    answersList,
-                    totalAnswers: answersList.length
-                };
-            });
-        }
-
-        function getTokenWeight(token, stem) {
-            const totalDocs = Math.max(1, searchIndexCache.length);
-            const df = searchDocFreq.get(stem) || 0;
-            // Rare words get much higher IDF weight than common words
-            const idf = Math.log((totalDocs + 1) / (df + 0.5)) + 1.0;
-            const isStop = SEARCH_STOP_WORDS.has(token) || SEARCH_STOP_WORDS.has(stem);
-            return isStop ? idf * 0.12 : idf * 1.45;
-        }
-
-        function rankQuestionsForQuery(rawQuery) {
-            const qLower = String(rawQuery || '').toLowerCase().trim();
-            if (!qLower) return [];
-            if (searchIndexCache.length === 0 && flattenedQuestions.length > 0) {
-                buildSearchIndex();
-            }
-            if (searchIndexCache.length === 0) return [];
-
-            const rawTokens = normalizeSearchWords(qLower);
-            if (rawTokens.length === 0) return [];
-
-            const tokenInfos = rawTokens.map(tok => {
-                const stem = stemSearchWord(tok);
-                const isStop = SEARCH_STOP_WORDS.has(tok) || SEARCH_STOP_WORDS.has(stem);
-                return {
-                    raw: tok,
-                    stem,
-                    isStop,
-                    weight: getTokenWeight(tok, stem)
-                };
-            });
-
-            const contentTokens = tokenInfos.filter(t => !t.isStop && t.raw.length >= 2);
-            const hasContentTokens = contentTokens.length > 0;
-            const scored = [];
-
-            for (let i = 0; i < searchIndexCache.length; i++) {
-                const entry = searchIndexCache[i];
-                let score = 0;
-                let contentQuestionHits = 0;
-                let contentAnswerHits = 0;
-                let matchedAnswerHint = '';
-
-                // Exact or full-phrase match bonus
-                if (entry.qTextLower === qLower) {
-                    score += 1200;
-                } else if (entry.qTextLower.startsWith(qLower)) {
-                    score += 520;
-                } else if (qLower.length >= 3 && entry.qTextLower.includes(qLower)) {
-                    score += 340;
-                }
-
-                // Per-token IDF-weighted scoring against question text & answers
-                for (let t = 0; t < tokenInfos.length; t++) {
-                    const tk = tokenInfos[t];
-                    let qTokenScore = 0;
-
-                    if (entry.wordSet.has(tk.raw)) {
-                        qTokenScore = 180 * tk.weight;
-                    } else if (entry.stemSet.has(tk.stem)) {
-                        qTokenScore = 155 * tk.weight;
-                    } else if (tk.raw.length >= 3 && entry.words.some(w => w.startsWith(tk.raw) || w.startsWith(tk.stem))) {
-                        qTokenScore = 130 * tk.weight;
-                    } else if (!tk.isStop && tk.raw.length >= 4 && entry.qTextLower.includes(tk.raw)) {
-                        qTokenScore = 90 * tk.weight;
-                    } else if (!tk.isStop && tk.raw.length >= 4) {
-                        // Typo tolerance against question words (e.g., "pankake" -> "pancake")
-                        let bestFuzzy = 0;
-                        for (let wi = 0; wi < entry.words.length; wi++) {
-                            const w = entry.words[wi];
-                            if (Math.abs(w.length - tk.raw.length) > 2) continue;
-                            const sim = computeStringSimilarity(tk.raw, w);
-                            if (sim > bestFuzzy) bestFuzzy = sim;
-                        }
-                        if (bestFuzzy >= 0.75) {
-                            qTokenScore = 115 * tk.weight * bestFuzzy;
-                        }
-                    }
-
-                    if (qTokenScore > 0) {
-                        score += qTokenScore;
-                        if (!tk.isStop) contentQuestionHits++;
-                    } else if (!tk.isStop && tk.raw.length >= 3) {
-                        // Check if this specific content keyword matches an answer inside this prompt
-                        let bestAnsScore = 0;
-                        let bestAnsRaw = '';
-                        for (let a = 0; a < entry.answersList.length; a++) {
-                            const ans = entry.answersList[a];
-                            if (ans.lower === qLower || ans.lower === tk.raw) {
-                                bestAnsScore = 145 * tk.weight;
-                                bestAnsRaw = ans.raw;
-                                break;
-                            } else if (ans.words.includes(tk.raw) || ans.stems.includes(tk.stem)) {
-                                const s = 110 * tk.weight;
-                                if (s > bestAnsScore) {
-                                    bestAnsScore = s;
-                                    bestAnsRaw = ans.raw;
-                                }
-                            } else if (ans.lower.includes(tk.raw)) {
-                                const s = 68 * tk.weight;
-                                if (s > bestAnsScore) {
-                                    bestAnsScore = s;
-                                    bestAnsRaw = ans.raw;
-                                }
-                            }
-                        }
-                        if (bestAnsScore > 0) {
-                            score += bestAnsScore;
-                            contentAnswerHits++;
-                            if (!matchedAnswerHint) matchedAnswerHint = bestAnsRaw;
-                        }
-                    }
-                }
-
-                const totalContentHits = contentQuestionHits + contentAnswerHits;
-
-                // Coverage bonus for matching multiple/all specific content keywords
-                if (hasContentTokens && totalContentHits > 0) {
-                    const coverage = totalContentHits / contentTokens.length;
-                    score += coverage * 240;
-                    if (contentQuestionHits === contentTokens.length) {
-                        score += 180;
-                    }
-                }
-
-                if (score > 0) {
-                    scored.push({
-                        qObj: entry.qObj,
-                        score,
-                        totalContentHits,
-                        contentQuestionHits,
-                        matchedAnswerHint,
-                        totalAnswers: entry.totalAnswers
-                    });
-                }
-            }
-
-            // If the user typed specific words (like "pancake" in "pancake type"),
-            // hide filler-only matches (like "Name a type of...") whenever real content matches exist!
-            const hasAnyContentMatch = hasContentTokens && scored.some(item => item.totalContentHits > 0);
-            const filtered = hasAnyContentMatch
-                ? scored.filter(item => item.totalContentHits > 0)
-                : scored;
-
-            filtered.sort((a, b) => b.score - a.score);
-            return filtered;
-        }
-
-        /********************************************************************
-         * LIVE SEARCH AUTOCOMPLETE SUGGESTIONS ENGINE
-         ********************************************************************/
-        let currentSearchSuggestions = [];
-        let activeSuggestionIndex = -1;
-
-        function hideSearchSuggestions() {
-            const dropdown = document.getElementById('searchSuggestionsDropdown');
-            if (dropdown) dropdown.classList.add('hidden');
-            currentSearchSuggestions = [];
-            activeSuggestionIndex = -1;
-        }
-
-        function highlightMatchedText(text, rawQuery) {
-            const safeText = escapeHTML(text);
-            const allTokens = normalizeSearchWords(rawQuery).filter(t => t.length >= 2);
-            const contentOnly = allTokens.filter(t => !SEARCH_STOP_WORDS.has(t) && !SEARCH_STOP_WORDS.has(stemSearchWord(t)));
-            const activeTokens = contentOnly.length > 0 ? contentOnly : allTokens;
-
-            // Include stems so "pancakes" highlights "pancake"
-            const patterns = Array.from(new Set(
-                activeTokens.flatMap(t => {
-                    const st = stemSearchWord(t);
-                    return st.length >= 3 ? [t, st] : [t];
-                })
-            ))
-            .sort((a, b) => b.length - a.length)
-            .map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-
-            if (patterns.length === 0) return safeText;
-            const regex = new RegExp(`(${patterns.join('|')})`, 'gi');
-            return safeText.replace(regex, '<span class="text-sky-300 font-semibold">$1</span>');
-        }
-
-        function getMatchingQuestionSuggestions(rawQuery) {
-            return rankQuestionsForQuery(rawQuery).slice(0, 8);
-        }
-
-        function renderSearchSuggestions(rawQuery) {
-            const dropdown = document.getElementById('searchSuggestionsDropdown');
-            const listEl = document.getElementById('searchSuggestionsList');
-            if (!dropdown || !listEl) return;
-
-            const trimmed = rawQuery.trim();
-            if (!trimmed) {
-                hideSearchSuggestions();
-                return;
-            }
-
-            const matches = getMatchingQuestionSuggestions(trimmed);
-            currentSearchSuggestions = matches;
-            activeSuggestionIndex = -1;
-
-            if (matches.length === 0) {
-                listEl.innerHTML = `
-                    <div class="px-4 py-3.5 text-xs text-slate-400 flex items-center gap-2">
-                        <i class="fa-solid fa-magnifying-glass text-slate-500"></i>
-                        <span>No matching questions found for "<strong class="text-slate-200">${escapeHTML(trimmed)}</strong>"</span>
-                    </div>
-                `;
-                dropdown.classList.remove('hidden');
-                return;
-            }
-
-            listEl.innerHTML = matches.map((m, idx) => {
-                const highlightedTitle = highlightMatchedText(m.qObj.question_text, trimmed);
-                const answerHintBadge = m.matchedAnswerHint
-                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 text-[10px] font-medium shrink-0">Answer: ${escapeHTML(m.matchedAnswerHint)}</span>`
-                    : '';
-
-                return `
-                    <button
-                        type="button"
-                        data-suggestion-idx="${idx}"
-                        onmousedown="event.preventDefault(); selectSearchSuggestion(${idx});"
-                        onmouseenter="setActiveSuggestionIndex(${idx})"
-                        class="search-suggestion-item w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.07] transition-colors"
-                    >
-                        <div class="min-w-0 flex-1 space-y-1">
-                            <div class="text-sm text-white font-medium leading-snug">
-                                ${highlightedTitle}
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                                <span class="font-mono text-slate-500">${escapeHTML(m.qObj.date)} • Q#${m.qObj.question_number || '?'}</span>
-                                <span class="text-slate-600">•</span>
-                                <span>${m.totalAnswers} answers</span>
-                                ${answerHintBadge}
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-arrow-turn-down rotate-90 text-xs text-slate-500 shrink-0"></i>
-                    </button>
-                `;
-            }).join('');
-
-            dropdown.classList.remove('hidden');
-        }
-
-        function setActiveSuggestionIndex(idx) {
-            activeSuggestionIndex = idx;
-            const items = document.querySelectorAll('#searchSuggestionsList .search-suggestion-item');
-            items.forEach((el, i) => {
-                if (i === activeSuggestionIndex) {
-                    el.classList.add('bg-white/[0.10]');
-                    el.scrollIntoView({ block: 'nearest' });
-                } else {
-                    el.classList.remove('bg-white/[0.10]');
-                }
-            });
-        }
-
-        function selectSearchSuggestion(idx) {
-            const chosen = currentSearchSuggestions[idx];
-            if (!chosen) return;
-
-            const qObj = chosen.qObj;
-            const input = document.getElementById('questionInput');
-            if (input) {
-                input.value = qObj.question_text;
-                autoResizeSearchBox(input);
-                document.getElementById('clearInputBtn').classList.remove('hidden');
-            }
-
-            hideSearchSuggestions();
-            displayQuestionSet([qObj], qObj.question_text, false);
-            scrollToResultsSection();
-        }
-
-        document.getElementById('questionInput').addEventListener('input', (e) => {
-            const btn = document.getElementById('clearInputBtn');
+        const questionInputEl = document.getElementById('questionInput');
+        questionInputEl.addEventListener('input', (e) => {
             autoResizeSearchBox(e.target);
-            if (e.target.value.trim().length > 0) {
-                btn.classList.remove('hidden');
-                renderSearchSuggestions(e.target.value);
+            syncSearchInputControls();
+            const val = e.target.value;
+            if (val.trim().length > 0) {
+                updateSearchSuggestions(val);
             } else {
-                btn.classList.add('hidden');
                 hideSearchSuggestions();
             }
         });
 
-        document.getElementById('questionInput').addEventListener('focus', (e) => {
+        questionInputEl.addEventListener('focus', (e) => {
             if (e.target.value.trim().length > 0) {
-                renderSearchSuggestions(e.target.value);
+                updateSearchSuggestions(e.target.value);
             }
         });
 
-        document.getElementById('questionInput').addEventListener('keydown', (e) => {
+        questionInputEl.addEventListener('keydown', (e) => {
             const dropdown = document.getElementById('searchSuggestionsDropdown');
-            const isOpen = dropdown && !dropdown.classList.contains('hidden') && currentSearchSuggestions.length > 0;
+            const dropdownOpen = dropdown && !dropdown.classList.contains('hidden') && currentSuggestions.length > 0;
 
-            if (isOpen && e.key === 'ArrowDown') {
+            if (dropdownOpen && e.key === 'ArrowDown') {
                 e.preventDefault();
-                const nextIdx = (activeSuggestionIndex + 1) % currentSearchSuggestions.length;
+                const nextIdx = (activeSuggestionIndex + 1) % currentSuggestions.length;
                 setActiveSuggestionIndex(nextIdx);
                 return;
             }
-            if (isOpen && e.key === 'ArrowUp') {
+            if (dropdownOpen && e.key === 'ArrowUp') {
                 e.preventDefault();
-                const prevIdx = activeSuggestionIndex <= 0
-                    ? currentSearchSuggestions.length - 1
-                    : activeSuggestionIndex - 1;
+                const prevIdx = activeSuggestionIndex <= 0 ? currentSuggestions.length - 1 : activeSuggestionIndex - 1;
                 setActiveSuggestionIndex(prevIdx);
                 return;
             }
@@ -1822,7 +2031,7 @@
             }
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                if (isOpen && activeSuggestionIndex >= 0) {
+                if (dropdownOpen && activeSuggestionIndex >= 0) {
                     selectSearchSuggestion(activeSuggestionIndex);
                 } else {
                     hideSearchSuggestions();
@@ -1831,19 +2040,12 @@
             }
         });
 
-        document.addEventListener('click', (e) => {
-            const form = document.getElementById('searchForm');
-            if (form && !form.contains(e.target)) {
-                hideSearchSuggestions();
-            }
-        });
-
         function triggerPresetQuestion(query, showPopup = false, shouldScroll = true) {
-            hideSearchSuggestions();
             const input = document.getElementById('questionInput');
             input.value = query;
             autoResizeSearchBox(input);
-            document.getElementById('clearInputBtn').classList.remove('hidden');
+            syncSearchInputControls();
+            hideSearchSuggestions();
             executeQuestionSearch(query, showPopup, shouldScroll);
         }
 
@@ -1905,11 +2107,11 @@
                                 class="px-3 py-1 rounded-full border text-xs font-medium transition-all active:scale-95 ${cfg.wordPillBg}"
                                 title="Click to copy '${word.replace(/"/g, '&quot;')}'"
                             >
-                                ${word}
+                                ${escapeHtml(word)}
                             </button>
                         `;
                     }).join('')
-                    : `<span class="text-xs text-slate-500 italic">None in answers.json</span>`;
+                    : `<span class="text-xs text-slate-500 italic">None in Local Database</span>`;
 
                 const loadMorePillsHTML = remainingCount > 0
                     ? `
@@ -1968,7 +2170,7 @@
         }
 
         /********************************************************************
-         * CONVERT QUESTION OBJECTS FROM answers.json TO CARDS & SLOTS
+         * CONVERT QUESTION OBJECTS TO CARDS & SLOTS
          ********************************************************************/
         function convertQuestionObjToCards(qObj) {
             const cards = [];
@@ -1982,7 +2184,7 @@
                         explanation: `${tierKey} answer worth ${ansObj.points} points (Date: ${qObj.date}, Question #${qObj.question_number}).`,
                         rarity: tierKey,
                         category: `${qObj.date} • Q#${qObj.question_number}`,
-                        sourceApi: `./answers.json (${qObj.date})`,
+                        sourceApi: `Local Database (${qObj.date})`,
                         sourceUrl: '',
                         knowledgePower: ansObj.points
                     });
@@ -2008,7 +2210,7 @@
 
             currentAnswers = allCards;
             currentPromptText = titleLabel;
-            currentSourceLabel = './answers.json';
+            currentSourceLabel = 'Local Database';
             lastLatencyMs = Math.max(1, Math.round(performance.now() - startTime));
 
             mainGridVisibleLimit = MAIN_GRID_PAGE_SIZE;
@@ -2028,11 +2230,11 @@
 
         function showAllKrillionDirectory() {
             if (flattenedQuestions.length === 0) return;
-            displayQuestionSet(flattenedQuestions, `All ${flattenedQuestions.length} Prompts in answers.json`, false);
+            displayQuestionSet(flattenedQuestions, `All ${flattenedQuestions.length} Prompts in Local Database`, false);
         }
 
         /********************************************************************
-         * SEARCH ENGINE FOR ./answers.json (QUESTIONS & ANSWERS)
+         * SEARCH SUBMISSION & SCROLLING
          ********************************************************************/
         function handleSearchSubmit(e) {
             e.preventDefault();
@@ -2058,13 +2260,13 @@
         }
 
         function executeQuestionSearch(query, showPopup = false, shouldScroll = true) {
-            const ranked = rankQuestionsForQuery(query);
+            const ranked = rankQuestionsForQuery(query, 1);
             const bestQuestion = ranked.length > 0 ? ranked[0].qObj : null;
 
             if (bestQuestion) {
                 displayQuestionSet([bestQuestion], bestQuestion.question_text, showPopup);
             } else {
-                showToast(`No prompt matching "${query}" found in answers.json. Showing closest prompt.`, true);
+                showToast(`No prompt matching "${query}" found in Local Database. Showing closest prompt.`, true);
                 if (flattenedQuestions.length > 0) {
                     displayQuestionSet([flattenedQuestions[0]], flattenedQuestions[0].question_text, showPopup);
                 }
@@ -2155,8 +2357,8 @@
                             </span>
                             <span class="text-[11px] font-mono text-slate-400">${item.knowledgePower} pts</span>
                         </div>
-                        <div class="font-display font-bold text-sm text-white truncate" title="${item.answerTitle.replace(/"/g, '&quot;')}">
-                            ${item.answerTitle}
+                        <div class="font-display font-bold text-sm text-white truncate" title="${escapeHtml(item.answerTitle)}">
+                            ${escapeHtml(item.answerTitle)}
                         </div>
                     </div>
 
@@ -2233,7 +2435,7 @@
             ).join('\n');
 
             const tempInput = document.createElement('textarea');
-            tempInput.value = `KrillBot answers.json Results (${currentPromptText}):\n${summaryLines}`;
+            tempInput.value = `KrillBot Local Database Results (${currentPromptText}):\n${summaryLines}`;
             document.body.appendChild(tempInput);
             tempInput.select();
             document.execCommand('copy');
@@ -2249,7 +2451,7 @@
             const bar = document.getElementById('telemetryBar');
             bar.classList.remove('hidden');
             document.getElementById('activeQueryTitle').textContent = queryTitle;
-            document.getElementById('telemetrySource').textContent = `File: ${sourceLabel}`;
+            document.getElementById('telemetrySource').textContent = `Source: ${sourceLabel}`;
             document.getElementById('telemetryLatency').textContent = `Lookup: ${latencyLabel}`;
         }
 
@@ -2300,251 +2502,16 @@
             renderAnswersGrid();
         }
 
-        /********************************************************************
-         * THIRD-PARTY DEFINITION ENGINE (DICTIONARY API + WIKIPEDIA REST API)
-         ********************************************************************/
-        const definitionCache = new Map();
-        const definitionInFlight = new Map();
-        const definitionQueue = [];
-        let activeDefinitionRequests = 0;
-        const MAX_CONCURRENT_DEF_REQUESTS = 4;
-
-        function escapeHTML(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function trimDefinitionText(text, maxLen = 190) {
-            if (!text) return '';
-            const cleaned = text.replace(/\s+/g, ' ').trim();
-            if (cleaned.length <= maxLen) return cleaned;
-            const sentenceCut = cleaned.slice(0, maxLen).lastIndexOf('. ');
-            if (sentenceCut > 70) return cleaned.slice(0, sentenceCut + 1);
-            return cleaned.slice(0, maxLen - 1).trimEnd() + '…';
-        }
-
-        function renderDefinitionInnerHTML(defData) {
-            if (!defData) {
-                return `
-                    <div class="space-y-1.5 animate-pulse">
-                        <div class="h-2.5 w-20 rounded-full bg-white/10"></div>
-                        <div class="h-2.5 w-full rounded-full bg-white/10"></div>
-                        <div class="h-2.5 w-4/5 rounded-full bg-white/10"></div>
-                    </div>
-                `;
-            }
-
-            if (defData.status !== 'loaded') {
-                return `
-                    <div class="flex items-center gap-1.5 text-[11px] text-slate-500 italic">
-                        <i class="fa-solid fa-circle-info text-[10px]"></i>
-                        <span>No external definition available.</span>
-                    </div>
-                `;
-            }
-
-            const posTag = defData.partOfSpeech
-                ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/20 text-[10px] font-medium lowercase truncate max-w-[140px]">${escapeHTML(defData.partOfSpeech)}</span>`
-                : '';
-
-            const sourceTag = defData.url
-                ? `<a href="${escapeHTML(defData.url)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-slate-400 hover:text-sky-300 transition-colors inline-flex items-center gap-1 shrink-0" title="Read more on ${escapeHTML(defData.source)}"><span>${escapeHTML(defData.source)}</span><i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i></a>`
-                : `<span class="text-[10px] text-slate-500 shrink-0">${escapeHTML(defData.source)}</span>`;
-
-            return `
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <i class="fa-solid fa-book-open text-[10px] text-sky-300/80 shrink-0"></i>
-                            ${posTag}
-                        </div>
-                        ${sourceTag}
-                    </div>
-                    <p class="text-xs text-slate-300 leading-relaxed line-clamp-3">
-                        ${escapeHTML(defData.text)}
-                    </p>
-                </div>
-            `;
-        }
-
-        async function fetchWikipediaSummary(title) {
-            const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, '_'))}`;
-            const res = await fetch(url);
-            if (!res.ok) return null;
-            const data = await res.json();
-            if (!data || !data.extract || data.type === 'disambiguation') return null;
-            return {
-                status: 'loaded',
-                text: trimDefinitionText(data.extract, 195),
-                partOfSpeech: data.description ? trimDefinitionText(data.description, 32) : '',
-                source: 'Wikipedia',
-                url: data.content_urls?.desktop?.page || ''
-            };
-        }
-
-        async function fetchThirdPartyDefinition(term) {
-            const cleanTerm = String(term || '').trim();
-            const key = cleanTerm.toLowerCase();
-            if (!key) return { status: 'not_found' };
-            if (definitionCache.has(key)) return definitionCache.get(key);
-            if (definitionInFlight.has(key)) return definitionInFlight.get(key);
-
-            const lookupPromise = (async () => {
-                // 1. Try Free Dictionary API first for single English words
-                if (!cleanTerm.includes(' ') && /^[a-zA-Z-]+$/.test(cleanTerm)) {
-                    try {
-                        const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`);
-                        if (dictRes.ok) {
-                            const dictJson = await dictRes.json();
-                            const firstMeaning = dictJson?.[0]?.meanings?.[0];
-                            const firstDef = firstMeaning?.definitions?.[0]?.definition;
-                            if (firstDef) {
-                                const result = {
-                                    status: 'loaded',
-                                    text: trimDefinitionText(firstDef, 195),
-                                    partOfSpeech: firstMeaning.partOfSpeech || '',
-                                    source: 'Dictionary API',
-                                    url: dictJson?.[0]?.sourceUrls?.[0] || ''
-                                };
-                                definitionCache.set(key, result);
-                                return result;
-                            }
-                        }
-                    } catch (e) {
-                        // Fall through to Wikipedia
-                    }
-                }
-
-                // 2. Try Wikipedia REST Summary API (great for proper nouns, movies, constellations, foods)
-                try {
-                    const directWiki = await fetchWikipediaSummary(cleanTerm);
-                    if (directWiki) {
-                        definitionCache.set(key, directWiki);
-                        return directWiki;
-                    }
-
-                    // 3. Fallback to Wikipedia OpenSearch to resolve alternate titles/capitalization
-                    const searchRes = await fetch(
-                        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(cleanTerm)}&limit=1&namespace=0&format=json&origin=*`
-                    );
-                    if (searchRes.ok) {
-                        const searchJson = await searchRes.json();
-                        const matchedTitle = searchJson?.[1]?.[0];
-                        if (matchedTitle) {
-                            const resolvedWiki = await fetchWikipediaSummary(matchedTitle);
-                            if (resolvedWiki) {
-                                definitionCache.set(key, resolvedWiki);
-                                return resolvedWiki;
-                            }
-                        }
-                    }
-                } catch (e) {
-                    // Ignore network errors and fall back gracefully
-                }
-
-                const notFound = { status: 'not_found', text: '', partOfSpeech: '', source: '', url: '' };
-                definitionCache.set(key, notFound);
-                return notFound;
-            })();
-
-            definitionInFlight.set(key, lookupPromise);
-            try {
-                return await lookupPromise;
-            } finally {
-                definitionInFlight.delete(key);
-            }
-        }
-
-        function processDefinitionQueue() {
-            while (activeDefinitionRequests < MAX_CONCURRENT_DEF_REQUESTS && definitionQueue.length > 0) {
-                const term = definitionQueue.shift();
-                const key = term.toLowerCase();
-                if (definitionCache.has(key)) {
-                    updateDefinitionElementsForTerm(key, definitionCache.get(key));
-                    continue;
-                }
-                activeDefinitionRequests++;
-                fetchThirdPartyDefinition(term)
-                    .then(defData => {
-                        updateDefinitionElementsForTerm(key, defData);
-                    })
-                    .finally(() => {
-                        activeDefinitionRequests--;
-                        processDefinitionQueue();
-                    });
-            }
-        }
-
-        function updateDefinitionElementsForTerm(termKey, defData) {
-            const html = renderDefinitionInnerHTML(defData);
-            document.querySelectorAll('.card-definition-box').forEach(el => {
-                if ((el.dataset.defKey || '') === termKey) {
-                    el.innerHTML = html;
-                    el.dataset.defLoaded = '1';
-                }
-            });
-        }
-
-        function enqueueDefinitionLookup(term) {
-            const cleanTerm = String(term || '').trim();
-            const key = cleanTerm.toLowerCase();
-            if (!key) return;
-            if (definitionCache.has(key)) {
-                updateDefinitionElementsForTerm(key, definitionCache.get(key));
-                return;
-            }
-            if (!definitionQueue.some(t => t.toLowerCase() === key)) {
-                definitionQueue.push(cleanTerm);
-            }
-            processDefinitionQueue();
-        }
-
-        const cardDefinitionObserver = ('IntersectionObserver' in window)
-            ? new IntersectionObserver((entries, observer) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const el = entry.target;
-                        observer.unobserve(el);
-                        if (el.dataset.defLoaded !== '1' && el.dataset.defTerm) {
-                            enqueueDefinitionLookup(el.dataset.defTerm);
-                        }
-                    }
-                });
-            }, { rootMargin: '220px 0px' })
-            : null;
-
-        function observeCardDefinitions(containerEl) {
-            if (!containerEl) return;
-            const boxes = containerEl.querySelectorAll('.card-definition-box');
-            boxes.forEach(box => {
-                if (box.dataset.defLoaded === '1') return;
-                const term = box.dataset.defTerm || '';
-                const key = term.toLowerCase();
-                if (definitionCache.has(key)) {
-                    box.innerHTML = renderDefinitionInnerHTML(definitionCache.get(key));
-                    box.dataset.defLoaded = '1';
-                } else if (cardDefinitionObserver) {
-                    cardDefinitionObserver.observe(box);
-                } else {
-                    enqueueDefinitionLookup(term);
-                }
-            });
-        }
-
         function createAnswerCardHTML(item) {
             const cfg = RARITY_CONFIG[item.rarity] || RARITY_CONFIG["Plankton"];
             const isSaved = savedVault.some(v => v.id === item.id);
             const safeId = item.id.replace(/'/g, "\\'");
-            const defKey = String(item.answerTitle || '').trim().toLowerCase();
-            const cachedDef = definitionCache.get(defKey);
+            const safeTermAttr = escapeHtml(item.answerTitle);
 
             return `
                 <article class="rounded-3xl bg-white/[0.03] backdrop-blur-md ${cfg.cardClass} p-5 sm:p-6 flex flex-col justify-between transition-all duration-300 hover:bg-white/[0.06] hover:-translate-y-1 group">
                     <div class="space-y-3.5">
+                        <!-- Top Rarity Pill & Points -->
                         <div class="flex items-center justify-between gap-2">
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${cfg.badgeBg}">
                                 <i class="fa-solid ${cfg.icon} text-[11px]"></i>
@@ -2557,27 +2524,28 @@
                             </div>
                         </div>
 
+                        <!-- Main Answer Word -->
                         <h4 class="font-display font-extrabold text-xl text-white leading-snug group-hover:text-sky-300 transition-colors pt-1">
-                            ${item.answerTitle}
+                            ${escapeHtml(item.answerTitle)}
                         </h4>
 
-                        <!-- Live Third-Party Definition Box -->
-                        <div
-                            class="card-definition-box rounded-2xl bg-white/[0.03] border border-white/10 p-3 min-h-[68px]"
-                            data-def-term="${escapeHTML(item.answerTitle)}"
-                            data-def-key="${escapeHTML(defKey)}"
-                            data-def-loaded="${cachedDef ? '1' : '0'}"
-                        >
-                            ${renderDefinitionInnerHTML(cachedDef)}
+                        <!-- Third-Party API Definition Slot (Lazy-Loaded) -->
+                        <div class="card-definition-slot rounded-2xl bg-white/[0.03] border border-white/5 px-3.5 py-2.5 min-h-[3.5rem] flex flex-col justify-center" data-def-term="${safeTermAttr}">
+                            <div class="flex items-center gap-2 text-[11px] text-slate-500 animate-pulse">
+                                <i class="fa-solid fa-book-open text-sky-400/60"></i>
+                                <span>Loading definition...</span>
+                            </div>
                         </div>
 
+                        <!-- Prompt Reference -->
                         <div class="text-xs text-slate-400 line-clamp-2">
-                            "${item.question}"
+                            "${escapeHtml(item.question)}"
                         </div>
                     </div>
 
+                    <!-- Clean Minimal Card Footer -->
                     <div class="pt-4 mt-4 border-t border-white/10 flex items-center justify-between gap-2">
-                        <span class="text-[11px] text-slate-500 font-mono truncate">${item.category}</span>
+                        <span class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(item.category)}</span>
 
                         <div class="flex items-center gap-1.5 shrink-0">
                             <button onclick="copyAnswerToClipboard('${safeId}')" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/15 text-slate-200 border border-white/10 text-xs flex items-center gap-1.5 transition-colors" title="Copy Answer Word">
@@ -2610,7 +2578,7 @@
                     <div class="col-span-full rounded-3xl bg-white/[0.03] border border-white/10 p-12 text-center space-y-3 backdrop-blur-md">
                         <i class="fa-solid fa-box-open text-3xl text-slate-600"></i>
                         <h4 class="font-display font-bold text-lg text-white">No "${currentFilter}" answers for this prompt</h4>
-                        <p class="text-sm text-slate-400">Select "All Tiers" or choose another prompt from answers.json.</p>
+                        <p class="text-sm text-slate-400">Select "All Tiers" or choose another prompt from the Local Database.</p>
                         <button onclick="filterByRarity('ALL')" class="px-5 py-2 rounded-full bg-white text-slate-950 text-xs font-bold">
                             Show All Rarities
                         </button>
@@ -2662,11 +2630,11 @@
         }
 
         /********************************************************************
-         * RANDOM ANSWER ROLLER FROM answers.json
+         * RANDOM ANSWER ROLLER FROM LOCAL DATABASE
          ********************************************************************/
         function rollGachaAnswer() {
             if (currentAnswers.length === 0) {
-                showToast("Select a prompt from answers.json first!", true);
+                showToast("Select a prompt from the Local Database first!", true);
                 return;
             }
 
@@ -2753,13 +2721,13 @@
         }
 
         /********************************************************************
-         * KRILLBOT LIVE MODE — FULL-BOX MULTI-LINE 4-FONT LETTER SCANNER (NO API)
-         * Calibrated to Krillion's pixel-monospace typography from gameplay video:
-         *  - 12x14 Normalized Cross-Correlation (NCC) across 4 font families:
-         *    JetBrains Mono, IBM Plex Mono, Pixelify Sans + Krillion Pixel Bitmap
-         *  - Multi-probe full-box dark-navy boundary clamping (1 to 5 lines)
-         *  - Fish-proof pink header exclusion & anti-fish saturation filtering
-         *  - Word-boundary spacing, dot-merging for i/j, and live L1/L2/L3 preview
+         * KRILLBOT LIVE MODE — MULTI-FONT FULL-BOX LETTER SCANNER (v2)
+         * 100% Local Canvas Scanner (No external OCR API):
+         *  - Multi-probe whole-box boundary clamping (captures all wrapped lines)
+         *  - Anti-fish chroma/saturation filter + adaptive grayscale ink extraction
+         *  - 4-Font 12x14 Normalized Cross-Correlation (NCC) Glyph Bank
+         *    (JetBrains Mono, IBM Plex Mono, Pixelify Sans, + Krillion Bitmap)
+         *  - Dot-merging for i/j, adaptive word spaces, and multi-candidate alignment
          ********************************************************************/
         let liveMediaStream = null;
         let liveScanTimer = null;
@@ -2768,16 +2736,14 @@
         let livePendingStreak = 0;
         let lockedPromptRegion = null;
         let promptBitmapsCache = [];
+        let glyphBankBuilt = false;
         const offscreenFrameCanvas = document.createElement('canvas');
         const offscreenFrameCtx = offscreenFrameCanvas.getContext('2d', { willReadFrequently: true });
 
-        // 12x14 Multi-Font NCC Glyph Template Bank
-        const TPL_W = 12;
-        const TPL_H = 14;
-        const TPL_SIZE = TPL_W * TPL_H;
-        const SCANNER_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'-()?:.,\"/&";
-        let MULTI_FONT_TEMPLATES = [];
-        let glyphBankBuilt = false;
+        const GLYPH_W = 12;
+        const GLYPH_H = 14;
+        const GLYPH_LEN = GLYPH_W * GLYPH_H;
+        const MULTI_FONT_TEMPLATES = [];
 
         /**
          * Fast Levenshtein normalized string similarity (0.0 to 1.0)
@@ -2807,17 +2773,15 @@
             return Math.max(0, 1 - (dp[lenB] / maxLen));
         }
 
-        // Pixel-font confusion groups for look-alike characters under CRT scanlines
         const PIXEL_CONFUSION_GROUPS = [
-            "ceosag",
-            "ilt1f!j",
+            "ceosag0",
+            "ilt1f!|",
             "mnwr",
             "uvy",
             "bdpq",
             "khb",
             "gqy9",
-            "sz2",
-            "o0qd"
+            "sz2"
         ];
 
         function getCharSubstitutionCost(chA, chB) {
@@ -2825,7 +2789,7 @@
             for (let g = 0; g < PIXEL_CONFUSION_GROUPS.length; g++) {
                 const grp = PIXEL_CONFUSION_GROUPS[g];
                 if (grp.includes(chA) && grp.includes(chB)) {
-                    return 0.28;
+                    return 0.25;
                 }
             }
             return 1.0;
@@ -2876,105 +2840,10 @@
             return total > 0 ? (hits / total) : 0;
         }
 
-        /**
-         * Computes word-level similarity between decoded words and a target prompt's words
-         */
-        function computeWordSetSimilarity(scannedWords, targetWords) {
-            if (!scannedWords.length || !targetWords.length) return 0;
-            let total = 0;
-            for (const sw of scannedWords) {
-                if (sw.length < 2) continue;
-                let best = 0;
-                for (const tw of targetWords) {
-                    const sim = computeFuzzyLetterSimilarity(sw, tw);
-                    if (sim > best) best = sim;
-                }
-                total += best;
-            }
-            const validCount = scannedWords.filter(w => w.length >= 2).length;
-            return validCount > 0 ? total / validCount : 0;
-        }
-
-        // Calibrated Krillion 7x9 Bitmap Fallback (includes slashed 0, serifed i/l, digits 0-9)
-        const PIXEL_FONT_7X9 = {
-            'A': ["0011100","0110110","1100011","1100011","1111111","1100011","1100011","0000000","0000000"],
-            'B': ["1111110","1100011","1100011","1111110","1100011","1100011","1111110","0000000","0000000"],
-            'C': ["0111110","1100011","1100000","1100000","1100000","1100011","0111110","0000000","0000000"],
-            'D': ["1111100","1100110","1100011","1100011","1100011","1100110","1111100","0000000","0000000"],
-            'E': ["1111111","1100000","1100000","1111110","1100000","1100000","1111111","0000000","0000000"],
-            'F': ["1111111","1100000","1100000","1111110","1100000","1100000","1100000","0000000","0000000"],
-            'G': ["0111110","1100011","1100000","1101111","1100011","1100011","0111110","0000000","0000000"],
-            'H': ["1100011","1100011","1100011","1111111","1100011","1100011","1100011","0000000","0000000"],
-            'I': ["0111110","0001100","0001100","0001100","0001100","0001100","0111110","0000000","0000000"],
-            'J': ["0001111","0000110","0000110","0000110","1100110","1100110","0111100","0000000","0000000"],
-            'K': ["1100011","1100110","1101100","1111000","1101100","1100110","1100011","0000000","0000000"],
-            'L': ["1100000","1100000","1100000","1100000","1100000","1100000","1111111","0000000","0000000"],
-            'M': ["1100011","1110111","1111111","1101011","1100011","1100011","1100011","0000000","0000000"],
-            'N': ["1100011","1110011","1111011","1101111","1100111","1100011","1100011","0000000","0000000"],
-            'O': ["0111110","1100011","1100011","1100011","1100011","1100011","0111110","0000000","0000000"],
-            'P': ["1111110","1100011","1100011","1111110","1100000","1100000","1100000","0000000","0000000"],
-            'Q': ["0111110","1100011","1100011","1100011","1101111","1100110","0111101","0000000","0000000"],
-            'R': ["1111110","1100011","1100011","1111110","1101100","1100110","1100011","0000000","0000000"],
-            'S': ["0111110","1100011","1100000","0111110","0000011","1100011","0111110","0000000","0000000"],
-            'T': ["1111111","0001100","0001100","0001100","0001100","0001100","0001100","0000000","0000000"],
-            'U': ["1100011","1100011","1100011","1100011","1100011","1100011","0111110","0000000","0000000"],
-            'V': ["1100011","1100011","1100011","1100011","1100011","0110110","0011100","0000000","0000000"],
-            'W': ["1100011","1100011","1100011","1101011","1111111","1110111","1100011","0000000","0000000"],
-            'X': ["1100011","1100011","0110110","0011100","0110110","1100011","1100011","0000000","0000000"],
-            'Y': ["1100011","1100011","0110110","0011100","0001100","0001100","0001100","0000000","0000000"],
-            'Z': ["1111111","0000011","0000110","0001100","0011000","0110000","1111111","0000000","0000000"],
-            'a': ["0000000","0000000","0111110","0000011","0111111","1100011","0111111","0000000","0000000"],
-            'b': ["1100000","1100000","1111110","1100011","1100011","1100011","1111110","0000000","0000000"],
-            'c': ["0000000","0000000","0111110","1100011","1100000","1100011","0111110","0000000","0000000"],
-            'd': ["0000011","0000011","0111111","1100011","1100011","1100011","0111111","0000000","0000000"],
-            'e': ["0000000","0000000","0111110","1100011","1111111","1100000","0111110","0000000","0000000"],
-            'f': ["0011110","0110000","0110000","1111100","0110000","0110000","0110000","0000000","0000000"],
-            'g': ["0000000","0000000","0111111","1100011","1100011","0111111","0000011","1100011","0111110"],
-            'h': ["1100000","1100000","1111110","1100011","1100011","1100011","1100011","0000000","0000000"],
-            'i': ["0001100","0000000","0011100","0001100","0001100","0001100","0111110","0000000","0000000"],
-            'j': ["0000110","0000000","0001110","0000110","0000110","0000110","1100110","1100110","0111100"],
-            'k': ["1100000","1100000","1100110","1101100","1111000","1101100","1100110","0000000","0000000"],
-            'l': ["0011100","0001100","0001100","0001100","0001100","0001100","0111110","0000000","0000000"],
-            'm': ["0000000","0000000","1110110","1111111","1101011","1101011","1100011","0000000","0000000"],
-            'n': ["0000000","0000000","1111110","1100011","1100011","1100011","1100011","0000000","0000000"],
-            'o': ["0000000","0000000","0111110","1100011","1100011","1100011","0111110","0000000","0000000"],
-            'p': ["0000000","0000000","1111110","1100011","1100011","1111110","1100000","1100000","1100000"],
-            'q': ["0000000","0000000","0111111","1100011","1100011","0111111","0000011","0000011","0000011"],
-            'r': ["0000000","0000000","1101110","1110011","1100000","1100000","1100000","0000000","0000000"],
-            's': ["0000000","0000000","0111110","1100000","0111110","0000011","1111110","0000000","0000000"],
-            't': ["0011000","0011000","1111110","0011000","0011000","0011011","0001110","0000000","0000000"],
-            'u': ["0000000","0000000","1100011","1100011","1100011","1100011","0111111","0000000","0000000"],
-            'v': ["0000000","0000000","1100011","1100011","1100011","0110110","0011100","0000000","0000000"],
-            'w': ["0000000","0000000","1100011","1101011","1101011","1111111","0110110","0000000","0000000"],
-            'x': ["0000000","0000000","1100011","0110110","0011100","0110110","1100011","0000000","0000000"],
-            'y': ["0000000","0000000","1100011","1100011","1100011","0111111","0000011","1100011","0111110"],
-            'z': ["0000000","0000000","1111111","0000110","0011100","0110000","1111111","0000000","0000000"],
-            '0': ["0111110","1100111","1101011","1101011","1110011","1100011","0111110","0000000","0000000"],
-            '1': ["0001100","0011100","0111100","0001100","0001100","0001100","0111110","0000000","0000000"],
-            '2': ["0111110","1100011","0000011","0001110","0011000","0110000","1111111","0000000","0000000"],
-            '3': ["0111110","1100011","0000011","0011110","0000011","1100011","0111110","0000000","0000000"],
-            '4': ["0001110","0011110","0110110","1100110","1111111","0000110","0000110","0000000","0000000"],
-            '5': ["1111111","1100000","1111110","0000011","0000011","1100011","0111110","0000000","0000000"],
-            '6': ["0111110","1100000","1111110","1100011","1100011","1100011","0111110","0000000","0000000"],
-            '7': ["1111111","0000011","0000110","0001100","0011000","0011000","0011000","0000000","0000000"],
-            '8': ["0111110","1100011","1100011","0111110","1100011","1100011","0111110","0000000","0000000"],
-            '9': ["0111110","1100011","1100011","0111111","0000011","0000011","0111110","0000000","0000000"],
-            '-': ["0000000","0000000","0000000","0000000","1111111","0000000","0000000","0000000","0000000"],
-            '"': ["0110110","0110110","0110110","0000000","0000000","0000000","0000000","0000000","0000000"],
-            '\'':["0011100","0011100","0001100","0000000","0000000","0000000","0000000","0000000","0000000"],
-            '(': ["0001110","0011000","0110000","0110000","0110000","0011000","0001110","0000000","0000000"],
-            ')': ["0111000","0001100","0000110","0000110","0000110","0001100","0111000","0000000","0000000"],
-            '?': ["0111110","1100011","0000110","0001100","0001100","0000000","0001100","0000000","0000000"]
-        };
-
-        /**
-         * Normalizes a 12x14 ink vector to zero-mean unit-norm for fast NCC dot-product matching
-         */
-        function normalizeVectorForNCC(vec) {
+        function normalizeVectorZeroMeanUnitNorm(vec) {
             let sum = 0;
             for (let i = 0; i < vec.length; i++) sum += vec[i];
             const mean = sum / vec.length;
-
             const out = new Float32Array(vec.length);
             let sqSum = 0;
             for (let i = 0; i < vec.length; i++) {
@@ -2983,52 +2852,47 @@
                 sqSum += v * v;
             }
             const norm = Math.sqrt(sqSum) || 1;
-            for (let i = 0; i < vec.length; i++) {
-                out[i] /= norm;
-            }
+            for (let i = 0; i < vec.length; i++) out[i] /= norm;
             return out;
         }
 
-        /**
-         * Rasterizes every character in SCANNER_CHARSET across 4 Krillion-matched fonts
-         * (JetBrains Mono, IBM Plex Mono, Pixelify Sans, plus calibrated Krillion bitmap)
-         * into tight 12x14 normalized NCC templates with ascender/descender/aspect priors.
-         */
         function buildMultiFontGlyphBank() {
-            const ascenderSet = new Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789bdfhklt('\"?/&");
-            const descenderSet = new Set("gjpqy,");
-            const narrowSet = new Set("ilI1'.,():;");
+            if (glyphBankBuilt && MULTI_FONT_TEMPLATES.length > 0) return;
+            MULTI_FONT_TEMPLATES.length = 0;
 
-            const templates = [];
-            const canvas = document.createElement('canvas');
-            canvas.width = 48;
-            canvas.height = 48;
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'\"()?!.,:/&";
+            const ascenderSet = new Set("ABCDEFGHIJKLMNOPQRSTUVWXYZbdfhklt0123456789('\"!?/");
+            const descenderSet = new Set("gjpqy,");
+            const narrowSet = new Set("iIl1!'.,:|()");
 
             const fontSpecs = [
-                { name: 'JetBrainsMono', css: '700 28px "JetBrains Mono", monospace' },
-                { name: 'IBMPlexMono', css: '700 28px "IBM Plex Mono", monospace' },
-                { name: 'PixelifySans', css: '600 30px "Pixelify Sans", monospace' }
+                '700 32px "JetBrains Mono", monospace',
+                '700 32px "IBM Plex Mono", monospace',
+                '700 34px "Pixelify Sans", monospace',
+                '800 32px monospace'
             ];
 
-            for (const spec of fontSpecs) {
-                for (let ci = 0; ci < SCANNER_CHARSET.length; ci++) {
-                    const ch = SCANNER_CHARSET[ci];
-                    ctx.clearRect(0, 0, 48, 48);
-                    ctx.fillStyle = '#000000';
-                    ctx.fillRect(0, 0, 48, 48);
-                    ctx.fillStyle = '#ffffff';
-                    ctx.font = spec.css;
-                    ctx.textBaseline = 'alphabetic';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(ch, 24, 34);
+            const tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = 48;
+            tmpCanvas.height = 56;
+            const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently: true });
 
-                    const img = ctx.getImageData(0, 0, 48, 48).data;
-                    let minX = 48, maxX = -1, minY = 48, maxY = -1;
-                    for (let y = 0; y < 48; y++) {
-                        for (let x = 0; x < 48; x++) {
-                            const lum = img[(y * 48 + x) * 4];
-                            if (lum > 38) {
+            for (const fontSpec of fontSpecs) {
+                for (let ci = 0; ci < charset.length; ci++) {
+                    const ch = charset[ci];
+                    tmpCtx.fillStyle = '#000000';
+                    tmpCtx.fillRect(0, 0, tmpCanvas.width, tmpCanvas.height);
+                    tmpCtx.fillStyle = '#ffffff';
+                    tmpCtx.font = fontSpec;
+                    tmpCtx.textAlign = 'center';
+                    tmpCtx.textBaseline = 'alphabetic';
+                    tmpCtx.fillText(ch, 24, 38);
+
+                    const img = tmpCtx.getImageData(0, 0, tmpCanvas.width, tmpCanvas.height).data;
+                    let minX = tmpCanvas.width, maxX = -1, minY = tmpCanvas.height, maxY = -1;
+                    for (let y = 0; y < tmpCanvas.height; y++) {
+                        for (let x = 0; x < tmpCanvas.width; x++) {
+                            if (img[(y * tmpCanvas.width + x) * 4] > 40) {
                                 if (x < minX) minX = x;
                                 if (x > maxX) maxX = x;
                                 if (y < minY) minY = y;
@@ -3040,31 +2904,20 @@
 
                     const bw = Math.max(1, maxX - minX + 1);
                     const bh = Math.max(1, maxY - minY + 1);
-                    const rawVec = new Float32Array(TPL_SIZE);
+                    const rawVec = new Float32Array(GLYPH_LEN);
 
-                    for (let gy = 0; gy < TPL_H; gy++) {
-                        const sy1 = minY + (gy / TPL_H) * bh;
-                        const sy2 = minY + ((gy + 1) / TPL_H) * bh;
-                        for (let gx = 0; gx < TPL_W; gx++) {
-                            const sx1 = minX + (gx / TPL_W) * bw;
-                            const sx2 = minX + ((gx + 1) / TPL_W) * bw;
-                            let acc = 0, cnt = 0;
-                            const iy1 = Math.floor(sy1), iy2 = Math.min(47, Math.ceil(sy2));
-                            const ix1 = Math.floor(sx1), ix2 = Math.min(47, Math.ceil(sx2));
-                            for (let py = iy1; py <= iy2; py++) {
-                                for (let px = ix1; px <= ix2; px++) {
-                                    acc += img[(py * 48 + px) * 4] / 255;
-                                    cnt++;
-                                }
-                            }
-                            rawVec[gy * TPL_W + gx] = cnt > 0 ? acc / cnt : 0;
+                    for (let gy = 0; gy < GLYPH_H; gy++) {
+                        const sy = minY + Math.min(bh - 1, Math.floor(((gy + 0.5) / GLYPH_H) * bh));
+                        for (let gx = 0; gx < GLYPH_W; gx++) {
+                            const sx = minX + Math.min(bw - 1, Math.floor(((gx + 0.5) / GLYPH_W) * bw));
+                            rawVec[gy * GLYPH_W + gx] = img[(sy * tmpCanvas.width + sx) * 4] / 255;
                         }
                     }
 
-                    templates.push({
+                    MULTI_FONT_TEMPLATES.push({
                         ch,
-                        font: spec.name,
-                        nccVec: normalizeVectorForNCC(rawVec),
+                        lower: ch.toLowerCase(),
+                        vec: normalizeVectorZeroMeanUnitNorm(rawVec),
                         aspect: bw / bh,
                         hasAscender: ascenderSet.has(ch),
                         hasDescender: descenderSet.has(ch),
@@ -3073,57 +2926,14 @@
                 }
             }
 
-            // 4th Font: Calibrated Krillion Pixel Bitmap Templates
-            for (const [ch, rows9] of Object.entries(PIXEL_FONT_7X9)) {
-                let minR = 9, maxR = -1, minC = 7, maxC = -1;
-                for (let r = 0; r < 9; r++) {
-                    for (let c = 0; c < 7; c++) {
-                        if (rows9[r][c] === '1') {
-                            if (r < minR) minR = r;
-                            if (r > maxR) maxR = r;
-                            if (c < minC) minC = c;
-                            if (c > maxC) maxC = c;
-                        }
-                    }
-                }
-                if (minR > maxR) continue;
-                const bh = Math.max(1, maxR - minR + 1);
-                const bw = Math.max(1, maxC - minC + 1);
-                const rawVec = new Float32Array(TPL_SIZE);
-                for (let gy = 0; gy < TPL_H; gy++) {
-                    const sr = minR + Math.min(bh - 1, Math.floor(((gy + 0.5) / TPL_H) * bh));
-                    for (let gx = 0; gx < TPL_W; gx++) {
-                        const sc = minC + Math.min(bw - 1, Math.floor(((gx + 0.5) / TPL_W) * bw));
-                        rawVec[gy * TPL_W + gx] = rows9[sr][sc] === '1' ? 1 : 0;
-                    }
-                }
-                templates.push({
-                    ch,
-                    font: 'KrillionBitmap',
-                    nccVec: normalizeVectorForNCC(rawVec),
-                    aspect: bw / bh,
-                    hasAscender: ascenderSet.has(ch),
-                    hasDescender: descenderSet.has(ch),
-                    isNarrow: narrowSet.has(ch)
-                });
-            }
-
-            MULTI_FONT_TEMPLATES = templates;
             glyphBankBuilt = true;
-            const bankStatus = document.getElementById('liveFontBankStatus');
-            if (bankStatus) {
-                bankStatus.textContent = `4-Font Bank (${templates.length} glyphs)`;
-            }
         }
 
-        /**
-         * Pre-builds normalized prompt metadata for every prompt in ./answers.json
-         */
         function buildPromptScannerTemplates() {
+            buildMultiFontGlyphBank();
             promptBitmapsCache = flattenedQuestions.map(qObj => {
                 const text = qObj.question_text;
                 const words = text.trim().split(/\s+/);
-                const charCount = text.replace(/\s+/g, '').length;
                 const nonSpaceChars = text.replace(/\s+/g, '').split('');
                 const normalizedLower = text.toLowerCase().replace(/[^a-z0-9]/g, '');
                 const cleanWords = words.map(w => w.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean);
@@ -3133,22 +2943,20 @@
                     text,
                     normalizedLower,
                     cleanWords,
-                    charCount,
+                    charCount: nonSpaceChars.length,
                     wordCount: words.length,
-                    wordLengths: words.map(w => w.length),
                     nonSpaceChars
                 };
             });
         }
 
-        async function openKrillLiveMode() {
-            if (!glyphBankBuilt) {
-                if (document.fonts && document.fonts.ready) {
-                    try { await document.fonts.ready; } catch (e) {}
-                }
-                buildMultiFontGlyphBank();
-            }
-            if (promptBitmapsCache.length === 0 && flattenedQuestions.length > 0) {
+        function openKrillLiveMode() {
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(() => {
+                    glyphBankBuilt = false;
+                    buildPromptScannerTemplates();
+                });
+            } else if (promptBitmapsCache.length === 0 && flattenedQuestions.length > 0) {
                 buildPromptScannerTemplates();
             }
             document.getElementById('krillLiveModal').classList.remove('hidden');
@@ -3174,13 +2982,6 @@
         async function startLiveScreenCapture() {
             try {
                 stopLiveScreenCapture();
-
-                if (!glyphBankBuilt) {
-                    if (document.fonts && document.fonts.ready) {
-                        try { await document.fonts.ready; } catch (e) {}
-                    }
-                    buildMultiFontGlyphBank();
-                }
 
                 liveMediaStream = await navigator.mediaDevices.getDisplayMedia({
                     video: {
@@ -3237,198 +3038,307 @@
         }
 
         /**
-         * Checks whether a pixel belongs to Krillion's dark navy CRT prompt panel
+         * Multi-Probe Whole-Box Boundary Detection:
+         * Expands from the slate-blue footer anchor across 5 horizontal probes and
+         * 5 vertical upward probes to capture the entire dark-navy Krillion prompt box
+         * (including 2, 3, or 4 wrapped lines) while excluding the pink header safely.
          */
-        function isDarkNavyPromptPanel(r, g, b) {
-            return (r < 54 && g < 68 && b >= 12 && b < 102 && (b - r) >= 4);
-        }
-
-        /**
-         * Measures the exact dark-navy prompt box background RGB just above the footer,
-         * then probes multiple horizontal rows and vertical columns to capture the ENTIRE
-         * prompt box (left, right, top, bottom) so 1-, 2-, 3-, or 4-line prompts are never clipped.
-         */
-        function refinePromptBoxBounds(data, targetW, targetH, fMinX, fMaxX, fMinY, fMaxY) {
-            const footerW = Math.max(60, fMaxX - fMinX + 1);
+        function refinePromptBoxBounds(data, targetW, targetH, fMinX, fMaxX, fMinY, fMaxY, minScanY) {
+            const footerW = Math.max(40, fMaxX - fMinX + 1);
             const footerH = Math.max(6, fMaxY - fMinY + 1);
 
-            // 1. Sample the actual dark-navy box background RGB right above the footer
-            const bgRs = [], bgGs = [], bgBs = [];
-            const sampleY1 = Math.max(0, fMinY - Math.max(8, Math.round(footerH * 0.9)));
-            const sampleY2 = Math.max(0, fMinY - 2);
-            for (let y = sampleY1; y <= sampleY2; y++) {
-                for (let x = fMinX; x <= fMaxX; x += 4) {
-                    const idx = (y * targetW + x) * 4;
+            const isDarkNavyBoxPixel = (r, g, b) => (
+                r < 52 && g < 66 && b >= 12 && b < 105 && (b - r) >= 4
+            );
+
+            // Probe 5 horizontal rows above the footer to find true left/right box edges
+            const probeYs = [
+                fMinY - Math.round(footerH * 1.2),
+                fMinY - Math.round(footerH * 2.4),
+                fMinY - Math.round(footerH * 3.8),
+                fMinY - Math.round(footerH * 5.2),
+                fMinY - Math.round(footerH * 6.8)
+            ].filter(py => py > minScanY && py < targetH);
+
+            const leftEdges = [];
+            const rightEdges = [];
+            const seedX = Math.min(targetW - 1, Math.max(0, Math.round((fMinX + fMaxX) / 2)));
+
+            for (const py of probeYs) {
+                let lx = fMinX;
+                let missL = 0;
+                for (let x = fMinX; x >= Math.max(0, fMinX - Math.round(footerW * 0.85)); x--) {
+                    const idx = (py * targetW + x) * 4;
                     const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                    if (isDarkNavyPromptPanel(r, g, b)) {
-                        bgRs.push(r); bgGs.push(g); bgBs.push(b);
-                    }
-                }
-            }
-            const medianOf = (arr, fallback) => {
-                if (!arr.length) return fallback;
-                arr.sort((a, b) => a - b);
-                return arr[Math.floor(arr.length / 2)];
-            };
-            const boxR = medianOf(bgRs, 18);
-            const boxG = medianOf(bgGs, 26);
-            const boxB = medianOf(bgBs, 42);
-
-            const isBoxInterior = (r, g, b) => {
-                const matchesBoxBg = (
-                    Math.abs(r - boxR) <= 18 &&
-                    Math.abs(g - boxG) <= 18 &&
-                    Math.abs(b - boxB) <= 22
-                );
-                const isPromptWhite = (Math.min(r, g, b) >= 95 && (Math.max(r, g, b) - Math.min(r, g, b)) <= 60);
-                const isPromptPink = (r >= 170 && (r - g) >= 70 && b >= 70);
-                return matchesBoxBg || isPromptWhite || isPromptPink;
-            };
-
-            // 2. Find full box LEFT and RIGHT edges across 5 vertical probe rows above the footer
-            const maxLeft = Math.max(0, fMinX - Math.round(footerW * 0.32));
-            const maxRight = Math.min(targetW - 1, fMinX + Math.round(footerW * 2.60));
-            const probeOffsets = [1.2, 2.5, 4.0, 5.5, 7.0];
-            const leftCandidates = [];
-            const rightCandidates = [];
-
-            for (const mult of probeOffsets) {
-                const py = Math.max(4, Math.min(targetH - 5, fMinY - Math.round(footerH * mult)));
-                const midIdx = (py * targetW + Math.min(targetW - 1, Math.round((fMinX + fMaxX) * 0.5))) * 4;
-                if (!isBoxInterior(data[midIdx], data[midIdx + 1], data[midIdx + 2])) continue;
-
-                let curL = fMinX;
-                let outRun = 0;
-                for (let x = fMinX; x >= maxLeft; x--) {
-                    const idx = (py * targetW + x) * 4;
-                    if (isBoxInterior(data[idx], data[idx + 1], data[idx + 2])) {
-                        curL = x;
-                        outRun = 0;
+                    const isWhite = (r >= 135 && g >= 145 && b >= 155 && Math.abs(r - g) < 50);
+                    if (isDarkNavyBoxPixel(r, g, b) || isWhite) {
+                        lx = x;
+                        missL = 0;
                     } else {
-                        outRun++;
-                        if (outRun >= 6) break;
+                        missL++;
+                        if (missL >= 6) break;
                     }
                 }
-                leftCandidates.push(curL);
+                leftEdges.push(lx);
 
-                let curR = fMaxX;
-                outRun = 0;
-                for (let x = fMaxX; x <= maxRight; x++) {
+                let rx = fMaxX;
+                let missR = 0;
+                for (let x = seedX; x <= Math.min(targetW - 1, fMinX + Math.round(footerW * 3.1)); x++) {
                     const idx = (py * targetW + x) * 4;
-                    if (isBoxInterior(data[idx], data[idx + 1], data[idx + 2])) {
-                        curR = x;
-                        outRun = 0;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    const isWhite = (r >= 135 && g >= 145 && b >= 155 && Math.abs(r - g) < 50);
+                    if (isDarkNavyBoxPixel(r, g, b) || isWhite) {
+                        rx = x;
+                        missR = 0;
                     } else {
-                        outRun++;
-                        if (outRun >= 8) break;
+                        missR++;
+                        if (missR >= 6) break;
                     }
                 }
-                rightCandidates.push(curR);
+                rightEdges.push(rx);
             }
 
-            const boxLeft = leftCandidates.length ? medianOf(leftCandidates, fMinX - Math.round(footerW * 0.10)) : Math.max(0, fMinX - Math.round(footerW * 0.12));
-            const boxRight = rightCandidates.length ? medianOf(rightCandidates, fMinX + Math.round(footerW * 2.15)) : Math.min(targetW - 1, fMinX + Math.round(footerW * 2.25));
+            leftEdges.sort((a, b) => a - b);
+            rightEdges.sort((a, b) => a - b);
 
-            // 3. Find the FULL box TOP edge by probing 5 columns upward from the footer (supports up to 4+ lines)
-            const maxTop = Math.max(0, fMinY - Math.max(120, Math.round(footerH * 16.0)));
-            const boxSpanW = Math.max(60, boxRight - boxLeft);
-            const colFracs = [0.12, 0.30, 0.50, 0.70, 0.88];
-            const topCandidates = [];
+            const boxX1 = leftEdges.length > 0 ? leftEdges[Math.floor(leftEdges.length * 0.25)] : Math.max(0, fMinX - Math.round(footerW * 0.15));
+            const boxX2 = rightEdges.length > 0 ? rightEdges[Math.floor(rightEdges.length * 0.75)] : Math.min(targetW - 1, fMinX + Math.round(footerW * 2.5));
+            const boxW = Math.max(80, boxX2 - boxX1);
 
-            for (const frac of colFracs) {
-                const px = Math.min(targetW - 1, Math.max(0, Math.round(boxLeft + boxSpanW * frac)));
-                let curTop = fMinY - 4;
-                let outRun = 0;
-                for (let y = fMinY - 4; y >= maxTop; y--) {
+            // Probe 5 vertical columns upward from the footer to find the true top edge of the box
+            const probeXs = [
+                boxX1 + Math.round(boxW * 0.12),
+                boxX1 + Math.round(boxW * 0.30),
+                boxX1 + Math.round(boxW * 0.50),
+                boxX1 + Math.round(boxW * 0.70),
+                boxX1 + Math.round(boxW * 0.88)
+            ].filter(px => px >= 0 && px < targetW);
+
+            const maxBoxHeight = Math.min(Math.round(targetH * 0.42), Math.max(150, Math.round(footerH * 18)));
+            const topEdges = [];
+
+            for (const px of probeXs) {
+                let ty = fMinY;
+                let missT = 0;
+                for (let y = fMinY; y >= Math.max(minScanY, fMinY - maxBoxHeight); y--) {
                     const idx = (y * targetW + px) * 4;
-                    if (isBoxInterior(data[idx], data[idx + 1], data[idx + 2])) {
-                        curTop = y;
-                        outRun = 0;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    const isTextOrHeader = (r >= 130 && g >= 40 && b >= 70);
+                    if (isDarkNavyBoxPixel(r, g, b) || isTextOrHeader) {
+                        ty = y;
+                        missT = 0;
                     } else {
-                        outRun++;
-                        if (outRun >= 7) break;
+                        missT++;
+                        if (missT >= 7) break;
                     }
                 }
-                topCandidates.push(curTop);
+                topEdges.push(ty);
             }
 
-            const fullBoxTop = medianOf(topCandidates, Math.max(0, fMinY - Math.round(footerH * 10.0)));
-            const fullBoxH = Math.max(24, fMinY - fullBoxTop);
+            topEdges.sort((a, b) => a - b);
+            const boxTopY = topEdges.length > 0 ? topEdges[Math.floor(topEdges.length * 0.25)] : Math.max(minScanY, fMinY - Math.round(footerH * 10));
 
-            // 4. Locate the pink "PROMPT X OF 7" header specifically inside the top 38% of the box
-            const pinkSearchY2 = Math.min(fMinY - 12, fullBoxTop + Math.round(fullBoxH * 0.38));
+            // Fish-proof pink header exclusion: only check the top 38% of the detected box
+            const fullBoxH = Math.max(30, fMinY - boxTopY);
+            const headerBandMaxY = boxTopY + Math.round(fullBoxH * 0.38);
             let pinkHeaderBottomY = -1;
 
-            for (let y = fullBoxTop + 2; y <= pinkSearchY2; y++) {
+            for (let y = boxTopY; y <= headerBandMaxY; y++) {
                 let pinkCount = 0;
                 let pMinX = targetW, pMaxX = 0;
-                for (let x = boxLeft + 4; x <= boxLeft + Math.round(boxSpanW * 0.65); x++) {
+                for (let x = boxX1 + 6; x < boxX2 - 6; x++) {
                     const idx = (y * targetW + x) * 4;
                     const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                    if (r >= 175 && g >= 30 && g <= 135 && b >= 70 && b <= 200 && (r - g) >= 75) {
+                    if (r >= 180 && g >= 35 && g <= 135 && b >= 75 && b <= 195 && (r - g) >= 75 && (r - b) >= 25) {
                         pinkCount++;
                         if (x < pMinX) pMinX = x;
                         if (x > pMaxX) pMaxX = x;
                     }
                 }
-                if (pinkCount >= 6 && (pMaxX - pMinX) >= Math.max(30, footerW * 0.22)) {
+                const pinkSpan = pMaxX - pMinX + 1;
+                // Verify horizontal width matches text ("PROMPT X OF 7"), not a narrow swimming red fish
+                if (pinkCount >= 12 && pinkSpan >= Math.max(40, footerW * 0.28)) {
                     pinkHeaderBottomY = y;
                 }
             }
 
-            const roiX1 = Math.max(0, boxLeft + 3);
-            const roiX2 = Math.min(targetW - 1, Math.max(roiX1 + 60, boxRight - 3));
+            const roiX1 = Math.max(0, boxX1 + 4);
+            const roiX2 = Math.min(targetW - 1, boxX2 - 4);
             const roiY1 = pinkHeaderBottomY > 0
-                ? Math.min(fMinY - 16, pinkHeaderBottomY + 2)
-                : Math.max(0, fullBoxTop + 4);
-            const roiY2 = Math.max(roiY1 + 16, fMinY - Math.max(3, Math.round(footerH * 0.32)));
+                ? Math.min(fMinY - 18, pinkHeaderBottomY + Math.max(4, Math.round(footerH * 0.45)))
+                : Math.max(minScanY, boxTopY + Math.round(footerH * 0.4));
+            const roiY2 = Math.max(roiY1 + 16, fMinY - Math.max(3, Math.round(footerH * 0.35)));
 
-            return { roiX1, roiX2, roiY1, roiY2, hasPinkHeader: pinkHeaderBottomY > 0 };
+            return {
+                roiX1,
+                roiX2,
+                roiY1,
+                roiY2,
+                roiW: roiX2 - roiX1,
+                roiH: roiY2 - roiY1,
+                hasPinkHeader: pinkHeaderBottomY > 0
+            };
         }
 
-        /**
-         * Verifies that a candidate ROI has Krillion's signature horizontal alternating CRT scanlines
-         */
-        function hasKrillionScanlineTexture(data, targetW, roiX1, roiY1, roiW, roiH) {
-            const sampleCols = [
-                roiX1 + Math.floor(roiW * 0.15),
-                roiX1 + Math.floor(roiW * 0.50),
-                roiX1 + Math.floor(roiW * 0.85)
-            ];
-            let alternatingRows = 0;
-            let validSamples = 0;
+        function decodeLetterNCC12x14(inkMap, roiW, x1, x2, lineY1, lineY2, refCapTop, baselineBottom) {
+            let tightY1 = lineY2, tightY2 = lineY1;
+            let tightX1 = x2, tightX2 = x1;
 
-            for (const sx of sampleCols) {
-                if (sx < 0 || sx >= targetW) continue;
-                let prevDelta = 0;
-                for (let y = roiY1 + 2; y < roiY1 + roiH - 2; y++) {
-                    const idx0 = (y * targetW + sx) * 4;
-                    const idx1 = ((y + 1) * targetW + sx) * 4;
-                    const b0 = data[idx0 + 2];
-                    const b1 = data[idx1 + 2];
-                    if (data[idx0] < 60 && data[idx1] < 60 && b0 >= 10 && b0 < 95 && b1 >= 10 && b1 < 95) {
-                        const delta = b1 - b0;
-                        if (Math.abs(delta) >= 2) {
-                            validSamples++;
-                            if ((delta > 0 && prevDelta < 0) || (delta < 0 && prevDelta > 0)) {
-                                alternatingRows++;
-                            }
-                            prevDelta = delta;
-                        }
+            for (let y = lineY1; y <= lineY2; y++) {
+                for (let x = x1; x <= x2; x++) {
+                    if (inkMap[y * roiW + x] > 0.22) {
+                        if (y < tightY1) tightY1 = y;
+                        if (y > tightY2) tightY2 = y;
+                        if (x < tightX1) tightX1 = x;
+                        if (x > tightX2) tightX2 = x;
                     }
                 }
             }
-            return validSamples < 6 || (alternatingRows / Math.max(1, validSamples)) >= 0.22;
+            if (tightY1 > tightY2) {
+                tightY1 = lineY1; tightY2 = lineY2;
+                tightX1 = x1; tightX2 = x2;
+            }
+
+            const inkW = Math.max(1, tightX2 - tightX1 + 1);
+            const inkH = Math.max(1, tightY2 - tightY1 + 1);
+            const refH = Math.max(1, baselineBottom - refCapTop + 1);
+
+            const aspect = inkW / inkH;
+            const topOffsetRatio = (tightY1 - refCapTop) / refH;
+            const bottomExtendRatio = (tightY2 - baselineBottom) / refH;
+            const hasAscender = topOffsetRatio < 0.18 && (inkH / refH) >= 0.68;
+            const hasDescender = bottomExtendRatio > 0.10;
+            const isNarrowBlob = aspect < 0.44;
+
+            const rawVec = new Float32Array(GLYPH_LEN);
+            for (let gy = 0; gy < GLYPH_H; gy++) {
+                const sy = tightY1 + Math.min(inkH - 1, Math.floor(((gy + 0.5) / GLYPH_H) * inkH));
+                for (let gx = 0; gx < GLYPH_W; gx++) {
+                    const sx = tightX1 + Math.min(inkW - 1, Math.floor(((gx + 0.5) / GLYPH_W) * inkW));
+                    rawVec[gy * GLYPH_W + gx] = inkMap[sy * roiW + sx];
+                }
+            }
+            const sampleVec = normalizeVectorZeroMeanUnitNorm(rawVec);
+
+            const bestByLower = new Map();
+            for (let t = 0; t < MULTI_FONT_TEMPLATES.length; t++) {
+                const tpl = MULTI_FONT_TEMPLATES[t];
+                let dot = 0;
+                const tVec = tpl.vec;
+                for (let i = 0; i < GLYPH_LEN; i++) {
+                    dot += sampleVec[i] * tVec[i];
+                }
+
+                let score = dot * 100;
+                if (hasAscender === tpl.hasAscender) score += 7;
+                else score -= 6;
+                if (hasDescender === tpl.hasDescender) score += 7;
+                else score -= 5;
+                if (isNarrowBlob && tpl.isNarrow) score += 10;
+                else if (isNarrowBlob && !tpl.isNarrow) score -= 11;
+
+                const aspectDiff = Math.abs(aspect - tpl.aspect);
+                score -= Math.min(12, aspectDiff * 14);
+
+                const prev = bestByLower.get(tpl.lower);
+                if (!prev || score > prev.score) {
+                    bestByLower.set(tpl.lower, { ch: tpl.ch, lower: tpl.lower, score });
+                }
+            }
+
+            const ranked = Array.from(bestByLower.values()).sort((a, b) => b.score - a.score);
+            const top5 = ranked.slice(0, 5).map(r => r.lower);
+
+            return {
+                bestChar: ranked[0] ? ranked[0].ch : '?',
+                topCandidates: top5,
+                confidence: ranked[0] ? Math.max(0, Math.min(1, (ranked[0].score + 10) / 110)) : 0
+            };
         }
 
-        /**
-         * Full-Screen Krillion Prompt Locator & Full-Box Multi-Line 4-Font Letter Scanner
-         */
+        function splitTouchingLetters(colSums, x1, x2, estSingleW) {
+            const totalW = x2 - x1 + 1;
+            const numChars = Math.max(1, Math.round(totalW / estSingleW));
+            if (numChars <= 1 || totalW < estSingleW * 1.42) {
+                return [[x1, x2]];
+            }
+
+            const boxes = [];
+            let currStart = x1;
+            for (let k = 1; k < numChars; k++) {
+                const idealCut = x1 + Math.round((k / numChars) * totalW);
+                const searchRadius = Math.max(2, Math.round(estSingleW * 0.30));
+                let bestCut = idealCut;
+                let minColInk = Infinity;
+                for (let cx = Math.max(currStart + 2, idealCut - searchRadius); cx <= Math.min(x2 - 2, idealCut + searchRadius); cx++) {
+                    if (colSums[cx] < minColInk) {
+                        minColInk = colSums[cx];
+                        bestCut = cx;
+                    }
+                }
+                boxes.push([currStart, bestCut]);
+                currStart = bestCut + 1;
+            }
+            if (currStart <= x2) {
+                boxes.push([currStart, x2]);
+            }
+            return boxes;
+        }
+
+        function computeMultiCandidateAlignmentScore(segmentedLetters, targetChars) {
+            if (!segmentedLetters.length || !targetChars.length) return 0;
+            const sLen = segmentedLetters.length;
+            const tLen = targetChars.length;
+
+            let totalHits = 0;
+            for (let i = 0; i < tLen; i++) {
+                const targetCh = targetChars[i].toLowerCase();
+                const mappedIdx = Math.min(sLen - 1, Math.round((i / Math.max(1, tLen - 1)) * (sLen - 1)));
+
+                let bestLocalHit = 0;
+                for (let offset = -2; offset <= 2; offset++) {
+                    const idx = mappedIdx + offset;
+                    if (idx < 0 || idx >= sLen) continue;
+                    const cands = segmentedLetters[idx].topCandidates;
+                    const rankPenalty = offset === 0 ? 1.0 : (Math.abs(offset) === 1 ? 0.86 : 0.72);
+
+                    if (cands[0] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 1.0 * rankPenalty);
+                    } else if (cands[1] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.88 * rankPenalty);
+                    } else if (cands[2] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.76 * rankPenalty);
+                    } else if (cands[3] === targetCh || cands[4] === targetCh) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.65 * rankPenalty);
+                    } else if (cands[0] && getCharSubstitutionCost(cands[0], targetCh) < 0.5) {
+                        bestLocalHit = Math.max(bestLocalHit, 0.62 * rankPenalty);
+                    }
+                }
+                totalHits += bestLocalHit;
+            }
+
+            return totalHits / tLen;
+        }
+
+        function computeWordSetSimilarity(scannedWords, targetWords) {
+            if (!scannedWords.length || !targetWords.length) return 0;
+            let matchedSum = 0;
+            for (let i = 0; i < targetWords.length; i++) {
+                const tw = targetWords[i];
+                let best = 0;
+                for (let j = 0; j < scannedWords.length; j++) {
+                    const sim = computeFuzzyLetterSimilarity(scannedWords[j], tw);
+                    if (sim > best) best = sim;
+                }
+                matchedSum += best;
+            }
+            return matchedSum / targetWords.length;
+        }
+
         function scanCurrentScreenFrame(forceUpdate = false) {
             const videoEl = document.getElementById('liveScreenVideo');
             if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth) return;
 
-            if (!glyphBankBuilt) buildMultiFontGlyphBank();
             if (promptBitmapsCache.length === 0 && flattenedQuestions.length > 0) {
                 buildPromptScannerTemplates();
             }
@@ -3450,7 +3360,6 @@
             const gridCols = Math.ceil(targetW / cellW);
             const gridRows = Math.ceil(targetH / cellH);
             const footerBlueGrid = new Uint16Array(gridCols * gridRows);
-            const headerPinkGrid = new Uint16Array(gridCols * gridRows);
 
             for (let y = minScanY; y < targetH - 4; y++) {
                 const rowIdx = Math.floor(y / cellH) * gridCols;
@@ -3460,37 +3369,24 @@
 
                     const bgIdx = ((y - 2) * targetW + x) * 4;
                     const bgR = data[bgIdx], bgG = data[bgIdx + 1], bgB = data[bgIdx + 2];
-                    if (!isDarkNavyPromptPanel(bgR, bgG, bgB)) continue;
+                    const onDarkNavyBox = (bgR < 48 && bgG < 62 && bgB >= 12 && bgB < 96 && (bgB - bgR) >= 5);
+                    if (!onDarkNavyBox) continue;
 
                     if (
-                        r >= 85 && r <= 172 &&
-                        g >= 110 && g <= 195 &&
-                        b >= 145 && b <= 235 &&
-                        (b - r) >= 24 &&
-                        (b - g) >= 10 &&
-                        (g - r) >= 8
+                        r >= 82 && r <= 176 &&
+                        g >= 106 && g <= 198 &&
+                        b >= 140 && b <= 240 &&
+                        (b - r) >= 22 &&
+                        (b - g) >= 8
                     ) {
                         footerBlueGrid[rowIdx + Math.floor(x / cellW)]++;
-                    }
-                    else if (
-                        r >= 185 &&
-                        g >= 35 && g <= 125 &&
-                        b >= 80 && b <= 190 &&
-                        (r - g) >= 85 &&
-                        (r - b) >= 35
-                    ) {
-                        headerPinkGrid[rowIdx + Math.floor(x / cellW)]++;
                     }
                 }
             }
 
             const candidateRegions = [];
-
             if (lockedPromptRegion) {
-                candidateRegions.push({
-                    ...lockedPromptRegion,
-                    score: 999999
-                });
+                candidateRegions.push({ ...lockedPromptRegion, score: 999999 });
             }
 
             for (let gr = Math.floor(minScanY / cellH) + 2; gr < gridRows - 1; gr++) {
@@ -3507,31 +3403,11 @@
                         }
                     }
 
-                    if (footerSum >= 26 && footerActiveCells >= 5) {
-                        const footerX = gc * cellW;
-                        const footerY = gr * cellH;
-
-                        let pinkBonus = 0;
-                        let matchedPinkY = -1;
-                        const minHeaderGr = Math.max(0, gr - 22);
-                        const maxHeaderGr = Math.max(0, gr - 3);
-                        for (let hGr = minHeaderGr; hGr <= maxHeaderGr; hGr++) {
-                            for (let hGc = Math.max(0, gc - 3); hGc < Math.min(gridCols, gc + 10); hGc++) {
-                                const pVal = headerPinkGrid[hGr * gridCols + hGc];
-                                if (pVal > 0) {
-                                    pinkBonus += pVal * 12;
-                                    if (matchedPinkY < 0) matchedPinkY = hGr * cellH;
-                                }
-                            }
-                        }
-
+                    if (footerSum >= 24 && footerActiveCells >= 5) {
                         candidateRegions.push({
-                            type: 'FOOTER_ANCHOR',
-                            anchorX: footerX,
-                            footerY: footerY,
-                            headerY: matchedPinkY,
-                            hasBothAnchors: matchedPinkY > 0,
-                            score: (matchedPinkY > 0 ? 50000 : 0) + footerSum * footerActiveCells + pinkBonus
+                            anchorX: gc * cellW,
+                            footerY: gr * cellH,
+                            score: footerSum * footerActiveCells
                         });
                     }
                 }
@@ -3541,13 +3417,9 @@
 
             const uniqueRegions = [];
             for (const reg of candidateRegions) {
-                const refY = reg.footerY >= 0 ? reg.footerY : reg.headerY;
-                if (!uniqueRegions.some(u => {
-                    const uRefY = u.footerY >= 0 ? u.footerY : u.headerY;
-                    return Math.abs(u.anchorX - reg.anchorX) < 120 && Math.abs(uRefY - refY) < 80;
-                })) {
+                if (!uniqueRegions.some(u => Math.abs(u.anchorX - reg.anchorX) < 120 && Math.abs(u.footerY - reg.footerY) < 80)) {
                     uniqueRegions.push(reg);
-                    if (uniqueRegions.length >= 6) break;
+                    if (uniqueRegions.length >= 5) break;
                 }
             }
 
@@ -3564,12 +3436,7 @@
                     for (let x = sX1; x <= sX2; x++) {
                         const idx = (y * targetW + x) * 4;
                         const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                        if (
-                            r >= 85 && r <= 172 &&
-                            g >= 110 && g <= 195 &&
-                            b >= 145 && b <= 235 &&
-                            (b - r) >= 24 && (b - g) >= 10
-                        ) {
+                        if (r >= 82 && r <= 176 && g >= 106 && g <= 198 && b >= 140 && b <= 240 && (b - r) >= 22) {
                             if (x < fMinX) fMinX = x;
                             if (x > fMaxX) fMaxX = x;
                             if (y < fMinY) fMinY = y;
@@ -3581,108 +3448,74 @@
 
                 const footerW = fMaxX - fMinX + 1;
                 const footerH = fMaxY - fMinY + 1;
-                if (fCount < 24 || footerW < 75 || footerH < 4 || footerH > 32) continue;
+                if (fCount < 22 || footerW < 70 || footerH < 4 || footerH > 34) continue;
 
-                let footerActiveCols = 0;
-                let footerTransitions = 0;
-                let prevColActive = false;
-                for (let x = fMinX; x <= fMaxX; x++) {
-                    let colInk = 0;
-                    for (let y = fMinY; y <= fMaxY; y++) {
-                        const idx = (y * targetW + x) * 4;
-                        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                        if (b >= 145 && (b - r) >= 24 && r <= 172) colInk++;
-                    }
-                    const isActive = colInk > 0;
-                    if (isActive) footerActiveCols++;
-                    if (isActive !== prevColActive) {
-                        footerTransitions++;
-                        prevColActive = isActive;
-                    }
-                }
-                if (footerTransitions < 12 || footerActiveCols < 25) continue;
+                const bounds = refinePromptBoxBounds(data, targetW, targetH, fMinX, fMaxX, fMinY, fMaxY, minScanY);
+                const { roiX1, roiY1, roiW, roiH } = bounds;
+                if (roiW < 60 || roiH < 18) continue;
 
-                // Clamp ROI cleanly to the ENTIRE Krillion dark navy prompt box (all lines!)
-                const { roiX1, roiX2, roiY1, roiY2, hasPinkHeader } = refinePromptBoxBounds(
-                    data, targetW, targetH,
-                    fMinX, fMaxX, fMinY, fMaxY
-                );
-
-                const roiW = roiX2 - roiX1;
-                const roiH = roiY2 - roiY1;
-                if (roiW < 60 || roiH < 16 || roiY1 < minScanY) continue;
-
-                if (!hasKrillionScanlineTexture(data, targetW, roiX1, roiY1, roiW, roiH)) continue;
-
-                // Build Adaptive Grayscale Ink Map (0.0..1.0) with Anti-Fish Saturation Filtering
-                let darkNavyPixels = 0;
+                // Adaptive grayscale luminance ink extraction with anti-fish chroma rejection
                 const totalPixels = roiW * roiH;
                 const inkMap = new Float32Array(totalPixels);
-                const rowInkCounts = new Float32Array(roiH);
+                const rowInkSums = new Float32Array(roiH);
+                let darkNavyPixels = 0;
 
                 for (let y = 0; y < roiH; y++) {
                     const srcY = roiY1 + y;
-                    const rowOff = y * roiW;
                     for (let x = 0; x < roiW; x++) {
                         const srcX = roiX1 + x;
                         const idx = (srcY * targetW + srcX) * 4;
                         const r = data[idx], g = data[idx + 1], b = data[idx + 2];
 
-                        if (isDarkNavyPromptPanel(r, g, b)) {
+                        if (r < 52 && g < 66 && b >= 12 && b < 105 && (b - r) >= 4) {
                             darkNavyPixels++;
                         }
 
-                        // Reject saturated colored artifacts (red/pink fish or cyan bubbles)
                         const maxC = Math.max(r, g, b);
                         const minC = Math.min(r, g, b);
                         const chroma = maxC - minC;
+                        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
-                        if (minC >= 95 && chroma <= 58) {
-                            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-                            const strength = Math.max(0, Math.min(1, (luma - 115) / 100));
-                            if (strength > 0.15) {
-                                inkMap[rowOff + x] = strength;
-                                rowInkCounts[y] += strength;
-                            }
+                        // Reject colorful red/pink fish or saturated cyan bubbles; keep neutral bright white letters
+                        if (lum >= 128 && chroma <= 58 && r >= 115 && g >= 120 && b >= 128) {
+                            const softInk = Math.min(1, Math.max(0, (lum - 115) / 115));
+                            inkMap[y * roiW + x] = softInk;
+                            rowInkSums[y] += softInk;
                         }
                     }
                 }
 
-                if ((darkNavyPixels / Math.max(1, totalPixels)) < 0.40) continue;
+                if ((darkNavyPixels / Math.max(1, totalPixels)) < 0.35) continue;
 
-                // Segment ALL text lines inside the full prompt box (1 to 5 lines)
-                const dotGapBridge = Math.min(3, Math.max(1, Math.round(footerH * 0.18)));
+                // Multi-line segmentation (supports up to 5 wrapped lines, preserving dot gaps for i/j)
                 const rawLines = [];
                 let inLine = false, lineStart = 0;
-
                 for (let y = 0; y < roiH; y++) {
-                    if (rowInkCounts[y] >= 1.4) {
+                    if (rowInkSums[y] >= 1.5) {
                         if (!inLine) {
                             inLine = true;
                             lineStart = y;
                         }
                     } else if (inLine) {
-                        let hasNearbyInk = false;
-                        for (let g = 1; g <= dotGapBridge; g++) {
-                            if (y + g < roiH && rowInkCounts[y + g] >= 1.6) {
-                                hasNearbyInk = true;
-                                break;
-                            }
+                        if (
+                            (y + 1 < roiH && rowInkSums[y + 1] >= 1.5) ||
+                            (y + 2 < roiH && rowInkSums[y + 2] >= 2.0) ||
+                            (y + 3 < roiH && rowInkSums[y + 3] >= 2.5)
+                        ) {
+                            continue;
                         }
-                        if (hasNearbyInk) continue;
-
                         const lineH = y - lineStart;
-                        if (lineH >= 6 && lineH <= 96) {
+                        if (lineH >= 6 && lineH <= 72) {
                             let lineInkSum = 0;
-                            for (let ly = lineStart; ly < y; ly++) lineInkSum += rowInkCounts[ly];
+                            for (let ly = lineStart; ly < y; ly++) lineInkSum += rowInkSums[ly];
                             rawLines.push({ y1: lineStart, y2: y - 1, h: lineH, inkSum: lineInkSum });
                         }
                         inLine = false;
                     }
                 }
-                if (inLine && (roiH - lineStart) >= 6 && (roiH - lineStart) <= 96) {
+                if (inLine && (roiH - lineStart) >= 6 && (roiH - lineStart) <= 72) {
                     let lineInkSum = 0;
-                    for (let ly = lineStart; ly < roiH; ly++) lineInkSum += rowInkCounts[ly];
+                    for (let ly = lineStart; ly < roiH; ly++) lineInkSum += rowInkSums[ly];
                     rawLines.push({ y1: lineStart, y2: roiH - 1, h: roiH - lineStart, inkSum: lineInkSum });
                 }
 
@@ -3690,196 +3523,134 @@
 
                 const primaryLine = rawLines.reduce((best, cur) => (cur.inkSum > best.inkSum ? cur : best), rawLines[0]);
                 const promptLines = rawLines.filter(l =>
-                    l.h >= Math.max(6, primaryLine.h * 0.40) &&
+                    l.h >= primaryLine.h * 0.48 &&
                     l.h <= primaryLine.h * 1.60 &&
-                    l.inkSum >= 6
+                    l.inkSum >= 8
                 );
                 if (promptLines.length === 0 || promptLines.length > 5) continue;
 
                 const segmentedLetters = [];
-                const decodedWordsList = [];
+                const scannedWords = [];
 
-                promptLines.forEach(line => {
-                    const colInk = new Float32Array(roiW);
+                promptLines.forEach((line, lineIdx) => {
+                    const colSums = new Float32Array(roiW);
                     for (let x = 0; x < roiW; x++) {
-                        let c = 0;
-                        for (let y = line.y1; y <= line.y2; y++) {
-                            c += inkMap[y * roiW + x];
-                        }
-                        colInk[x] = c;
+                        let s = 0;
+                        for (let y = line.y1; y <= line.y2; y++) s += inkMap[y * roiW + x];
+                        colSums[x] = s;
                     }
 
-                    let peakRowDensity = 0;
+                    let peakRow = 0;
                     for (let y = line.y1; y <= line.y2; y++) {
-                        if (rowInkCounts[y] > peakRowDensity) peakRowDensity = rowInkCounts[y];
+                        if (rowInkSums[y] > peakRow) peakRow = rowInkSums[y];
                     }
                     let baselineBottom = line.y2;
                     for (let y = line.y2; y >= line.y1; y--) {
-                        if (rowInkCounts[y] >= peakRowDensity * 0.25) {
+                        if (rowInkSums[y] >= peakRow * 0.25) {
                             baselineBottom = y;
                             break;
                         }
                     }
                     const refCapTop = line.y1;
                     const refLineH = Math.max(1, baselineBottom - refCapTop + 1);
+                    const estSingleW = Math.max(5, Math.round(refLineH * 0.66));
+                    const spaceThreshold = Math.max(4, Math.round(refLineH * 0.40));
 
-                    // Extract raw glyph horizontal spans on this line
-                    const rawSpans = [];
-                    let inChar = false, charX1 = 0;
+                    let inChar = false, charX1 = 0, lastCharX2 = -1;
+                    let currentWordChars = "";
+
                     for (let x = 0; x < roiW; x++) {
-                        if (colInk[x] >= 0.30) {
+                        if (colSums[x] > 0.35) {
                             if (!inChar) {
+                                if (lastCharX2 >= 0 && (x - lastCharX2) >= spaceThreshold && currentWordChars.length > 0) {
+                                    scannedWords.push(currentWordChars.toLowerCase().replace(/[^a-z0-9]/g, ''));
+                                    currentWordChars = "";
+                                }
                                 inChar = true;
                                 charX1 = x;
                             }
                         } else if (inChar) {
                             const charW = x - charX1;
                             if (charW >= 2) {
-                                const estSingleW = Math.max(5, Math.round(refLineH * 0.66));
-                                const subBoxes = splitTouchingLetters(colInk, charX1, x - 1, estSingleW);
+                                const subBoxes = splitTouchingLetters(colSums, charX1, x - 1, estSingleW);
                                 for (const [sx1, sx2] of subBoxes) {
-                                    rawSpans.push([sx1, sx2]);
+                                    const decoded = decodeLetterNCC12x14(
+                                        inkMap,
+                                        roiW,
+                                        sx1,
+                                        sx2,
+                                        line.y1,
+                                        line.y2,
+                                        refCapTop,
+                                        baselineBottom
+                                    );
+                                    segmentedLetters.push({
+                                        x1: sx1,
+                                        x2: sx2,
+                                        y1: line.y1,
+                                        y2: line.y2,
+                                        lineIdx,
+                                        char: decoded.bestChar,
+                                        topCandidates: decoded.topCandidates,
+                                        confidence: decoded.confidence
+                                    });
+                                    currentWordChars += decoded.bestChar;
                                 }
+                                lastCharX2 = x - 1;
                             }
                             inChar = false;
                         }
                     }
-                    if (inChar && (roiW - charX1) >= 2) {
-                        rawSpans.push([charX1, roiW - 1]);
-                    }
-
-                    // Adaptive space threshold from inter-glyph gap distribution
-                    const gaps = [];
-                    for (let i = 1; i < rawSpans.length; i++) {
-                        gaps.push(rawSpans[i][0] - rawSpans[i - 1][1] - 1);
-                    }
-                    const sortedGaps = [...gaps].sort((a, b) => a - b);
-                    const medianGap = sortedGaps.length ? sortedGaps[Math.floor(sortedGaps.length * 0.35)] : 2;
-                    const spaceThreshold = Math.max(
-                        Math.round(refLineH * 0.32),
-                        Math.round(medianGap * 2.15 + 1.5)
-                    );
-
-                    let currentWordChars = "";
-                    for (let i = 0; i < rawSpans.length; i++) {
-                        const [sx1, sx2] = rawSpans[i];
-                        if (i > 0) {
-                            const gap = sx1 - rawSpans[i - 1][1] - 1;
-                            if (gap >= spaceThreshold && currentWordChars.length > 0) {
-                                decodedWordsList.push(currentWordChars);
-                                currentWordChars = "";
-                            }
-                        }
-
-                        const decoded = decodeLetterMultiFontNCC(
-                            inkMap,
-                            roiW,
-                            sx1,
-                            sx2,
-                            line.y1,
-                            line.y2,
-                            refCapTop,
-                            baselineBottom
-                        );
-                        segmentedLetters.push({
-                            x1: sx1,
-                            x2: sx2,
-                            y1: line.y1,
-                            y2: line.y2,
-                            char: decoded.bestChar,
-                            topCandidates: decoded.topCandidates,
-                            confidence: decoded.confidence
-                        });
-                        currentWordChars += decoded.bestChar;
-                    }
                     if (currentWordChars.length > 0) {
-                        decodedWordsList.push(currentWordChars);
+                        scannedWords.push(currentWordChars.toLowerCase().replace(/[^a-z0-9]/g, ''));
                     }
                 });
 
-                if (segmentedLetters.length < 8 || decodedWordsList.length < 2) continue;
+                const validScannedWords = scannedWords.filter(Boolean);
+                if (segmentedLetters.length < 8 || validScannedWords.length < 2) continue;
 
-                const decodedPhrase = decodedWordsList.join(' ');
                 const scannedStringRaw = segmentedLetters.map(l => l.char).join('');
                 const scannedNormalized = scannedStringRaw.toLowerCase().replace(/[^a-z0-9]/g, '');
-                const scannedCleanWords = decodedWordsList
-                    .map(w => w.toLowerCase().replace(/[^a-z0-9]/g, ''))
-                    .filter(Boolean);
 
                 if (
-                    scannedNormalized.includes('localpixelfont') ||
                     scannedNormalized.includes('krillbot') ||
-                    scannedNormalized.includes('chatgpt') ||
-                    scannedNormalized.includes('scanningscreen') ||
-                    scannedNormalized.includes('rareranswers')
+                    scannedNormalized.includes('rareranswers') ||
+                    scannedNormalized.includes('scanningscreen')
                 ) {
                     continue;
                 }
 
-                // Prefix verification: most Krillion prompts start with "Name..." (or have both pink+blue anchors)
-                const prefixLetters = segmentedLetters.slice(0, Math.min(5, segmentedLetters.length));
-                const namePrefixAlign = computeMultiCandidateAlignmentScore(prefixLetters, ['n', 'a', 'm', 'e']);
-                const firstFourSim = computeStringSimilarity(scannedNormalized.slice(0, 4), 'name');
-                const startsWithName = (namePrefixAlign >= 0.65 || firstFourSim >= 0.50);
-
-                if (!reg.hasBothAnchors && !hasPinkHeader && !startsWithName) {
-                    continue;
-                }
+                const stripPromptPrefix = (s) => s.replace(/^n[a-z]{2,3}(an|a)?/, '').replace(/^name(an|a)?/, '');
+                const scannedSubject = stripPromptPrefix(scannedNormalized);
+                const subjectStartIdx = Math.min(5, Math.max(0, segmentedLetters.length - 3));
+                const subjectSegmentedLetters = segmentedLetters.slice(subjectStartIdx);
 
                 let candidateBestPrompt = null;
                 let candidateBestConfidence = 0;
 
-                const stripPromptPrefix = (s) => s.replace(/^n[a-z]{2,3}(an|a)?/, '').replace(/^name(an|a)?/, '');
-                const scannedSubject = stripPromptPrefix(scannedNormalized);
-
-                const subjectStartIdx = Math.min(5, Math.max(0, segmentedLetters.length - 3));
-                const subjectSegmentedLetters = segmentedLetters.slice(subjectStartIdx);
-
                 promptBitmapsCache.forEach(tpl => {
                     const coverageRatio = segmentedLetters.length / Math.max(1, tpl.charCount);
-                    if (coverageRatio < 0.42 || coverageRatio > 1.38) return;
+                    if (coverageRatio < 0.45 || coverageRatio > 1.38) return;
 
                     const tplSubjectFull = stripPromptPrefix(tpl.normalizedLower);
-                    const isPartialLineScan = coverageRatio < 0.84;
-                    const tplComparableFull = isPartialLineScan
-                        ? tpl.normalizedLower.slice(0, Math.min(tpl.normalizedLower.length, scannedNormalized.length + 2))
-                        : tpl.normalizedLower;
-                    const tplComparableSubject = isPartialLineScan
-                        ? tplSubjectFull.slice(0, Math.min(tplSubjectFull.length, scannedSubject.length + 2))
-                        : tplSubjectFull;
-
-                    const fuzzySubjectSim = Math.max(
-                        computeFuzzyLetterSimilarity(scannedSubject, tplSubjectFull),
-                        computeFuzzyLetterSimilarity(scannedSubject, tplComparableSubject)
-                    );
-
-                    const fuzzyFullSim = Math.max(
-                        computeFuzzyLetterSimilarity(scannedNormalized, tpl.normalizedLower),
-                        computeFuzzyLetterSimilarity(scannedNormalized, tplComparableFull)
-                    );
-
-                    const targetCharsForAlign = isPartialLineScan
-                        ? tpl.nonSpaceChars.slice(0, segmentedLetters.length)
-                        : tpl.nonSpaceChars;
-                    const multiCandSim = computeMultiCandidateAlignmentScore(segmentedLetters, targetCharsForAlign);
-
-                    const tplSubjectChars = tpl.nonSpaceChars.slice(subjectStartIdx, isPartialLineScan ? segmentedLetters.length : tpl.nonSpaceChars.length);
+                    const fuzzySubjectSim = computeFuzzyLetterSimilarity(scannedSubject, tplSubjectFull);
+                    const fuzzyFullSim = computeFuzzyLetterSimilarity(scannedNormalized, tpl.normalizedLower);
+                    const wordSetSim = computeWordSetSimilarity(validScannedWords, tpl.cleanWords);
+                    const multiCandSim = computeMultiCandidateAlignmentScore(segmentedLetters, tpl.nonSpaceChars);
+                    const tplSubjectChars = tpl.nonSpaceChars.slice(subjectStartIdx);
                     const subjectCandSim = computeMultiCandidateAlignmentScore(subjectSegmentedLetters, tplSubjectChars);
-
-                    const wordSetSim = computeWordSetSimilarity(scannedCleanWords, tpl.cleanWords);
                     const ngramScore = computeNgramOverlapScore(scannedSubject, tplSubjectFull);
 
                     const combinedConfidence =
                         (fuzzySubjectSim * 0.28) +
-                        (subjectCandSim * 0.22) +
-                        (wordSetSim * 0.18) +
-                        (multiCandSim * 0.14) +
-                        (fuzzyFullSim * 0.10) +
+                        (wordSetSim * 0.24) +
+                        (subjectCandSim * 0.20) +
+                        (multiCandSim * 0.12) +
+                        (fuzzyFullSim * 0.08) +
                         (ngramScore * 0.08);
 
                     if (
-                        fuzzySubjectSim >= 0.54 &&
-                        (subjectCandSim >= 0.56 || multiCandSim >= 0.60 || wordSetSim >= 0.64) &&
+                        (fuzzySubjectSim >= 0.54 || wordSetSim >= 0.58) &&
                         combinedConfidence > candidateBestConfidence
                     ) {
                         candidateBestConfidence = combinedConfidence;
@@ -3895,12 +3666,12 @@
                         roiH,
                         promptLines,
                         segmentedLetters,
-                        decodedPhrase,
+                        scannedStringRaw,
                         reg,
                         matchedPrompt: candidateBestPrompt,
                         confidence: candidateBestConfidence
                     };
-                    if (candidateBestConfidence >= 0.80) break;
+                    if (candidateBestConfidence >= 0.78) break;
                 }
             }
 
@@ -3910,75 +3681,53 @@
                 livePendingStreak = 0;
                 const statsEl = document.getElementById('liveScanStats');
                 if (statsEl) statsEl.textContent = 'Scanning screen for Krillion prompt box...';
-                const rawEl = document.getElementById('liveRawDecodedText');
-                if (rawEl) rawEl.textContent = 'Decoded: —';
                 if (!liveLastMatchedPrompt) {
                     document.getElementById('liveStatusText').textContent = 'Scanning entire screen for a Krillion prompt box...';
                 }
                 return;
             }
 
-            const { roiX1, roiY1, roiW, roiH, promptLines, segmentedLetters, decodedPhrase, reg, matchedPrompt, confidence } = bestFrameMatch;
+            const { roiX1, roiY1, roiW, roiH, promptLines, segmentedLetters, scannedStringRaw, reg, matchedPrompt, confidence } = bestFrameMatch;
 
-            // Render live full-box prompt preview with per-line guides, bounding boxes & decoded character labels
+            // Render Scanner Vision Feed with L1/L2/L3 line guides and per-letter debug labels
             const previewCanvas = document.getElementById('liveScannerCanvas');
             if (previewCanvas) {
-                const topLabelPad = 14;
                 previewCanvas.width = roiW;
-                previewCanvas.height = roiH + topLabelPad;
+                previewCanvas.height = roiH;
                 const pCtx = previewCanvas.getContext('2d');
-                pCtx.fillStyle = '#05070e';
-                pCtx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
-                pCtx.drawImage(offscreenFrameCanvas, roiX1, roiY1, roiW, roiH, 0, topLabelPad, roiW, roiH);
+                pCtx.drawImage(offscreenFrameCanvas, roiX1, roiY1, roiW, roiH, 0, 0, roiW, roiH);
 
-                // Draw horizontal line-band highlights for every detected line (L1, L2, L3...)
+                // Draw line guides (L1, L2, L3...)
                 pCtx.font = 'bold 9px monospace';
-                promptLines.forEach((ln, idx) => {
-                    pCtx.strokeStyle = 'rgba(56, 189, 248, 0.30)';
+                promptLines.forEach((line, idx) => {
+                    pCtx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
                     pCtx.lineWidth = 1;
-                    pCtx.strokeRect(1, ln.y1 + topLabelPad, roiW - 2, ln.y2 - ln.y1 + 1);
-                    pCtx.fillStyle = 'rgba(125, 211, 252, 0.85)';
-                    pCtx.textAlign = 'left';
-                    pCtx.fillText(`L${idx + 1}`, 3, ln.y1 + topLabelPad + 9);
+                    pCtx.strokeRect(1, line.y1, roiW - 2, line.y2 - line.y1 + 1);
+                    pCtx.fillStyle = 'rgba(56, 189, 248, 0.95)';
+                    pCtx.fillText(`L${idx + 1}`, 3, Math.max(9, line.y1 + 9));
                 });
 
-                pCtx.textAlign = 'center';
+                // Draw per-letter bounding boxes & decoded character labels
+                pCtx.strokeStyle = matchedPrompt ? 'rgba(52, 211, 153, 0.9)' : 'rgba(251, 191, 36, 0.85)';
+                pCtx.fillStyle = matchedPrompt ? 'rgba(110, 231, 183, 0.98)' : 'rgba(253, 224, 71, 0.95)';
+                pCtx.lineWidth = 1;
+                pCtx.font = 'bold 9px monospace';
                 segmentedLetters.forEach(ltr => {
-                    const isHighConf = ltr.confidence >= 0.58;
-                    pCtx.strokeStyle = matchedPrompt
-                        ? (isHighConf ? 'rgba(52, 211, 153, 0.92)' : 'rgba(56, 189, 248, 0.80)')
-                        : 'rgba(251, 191, 36, 0.85)';
-                    pCtx.lineWidth = 1;
-                    pCtx.strokeRect(ltr.x1, ltr.y1 + topLabelPad, ltr.x2 - ltr.x1 + 1, ltr.y2 - ltr.y1 + 1);
-
-                    pCtx.fillStyle = matchedPrompt ? '#6ee7b7' : '#fde047';
-                    const cx = Math.round((ltr.x1 + ltr.x2) * 0.5);
-                    pCtx.fillText(ltr.char, cx, Math.max(9, ltr.y1 + topLabelPad - 2));
+                    pCtx.strokeRect(ltr.x1, ltr.y1, ltr.x2 - ltr.x1 + 1, ltr.y2 - ltr.y1 + 1);
+                    pCtx.fillText(ltr.char, ltr.x1, Math.max(8, ltr.y1 - 2));
                 });
-            }
-
-            const rawEl = document.getElementById('liveRawDecodedText');
-            if (rawEl) {
-                rawEl.textContent = `Decoded: "${decodedPhrase}"`;
             }
 
             const statsEl = document.getElementById('liveScanStats');
             if (statsEl) {
                 const pct = Math.round(confidence * 100);
-                const lineLabel = `${promptLines.length} line${promptLines.length === 1 ? '' : 's'}`;
                 statsEl.textContent = matchedPrompt
-                    ? `Matched (${pct}% • ${lineLabel}, ${segmentedLetters.length} glyphs)`
-                    : `${lineLabel}, ${segmentedLetters.length} glyphs (No close match)`;
+                    ? `${promptLines.length}L • ${segmentedLetters.length}g • Matched (${pct}%)`
+                    : `${promptLines.length}L • Scanned: "${scannedStringRaw.slice(0, 22)}"`;
             }
 
             if (matchedPrompt && confidence >= 0.62) {
-                lockedPromptRegion = {
-                    type: reg.type,
-                    anchorX: reg.anchorX,
-                    footerY: reg.footerY,
-                    headerY: reg.headerY,
-                    hasBothAnchors: reg.hasBothAnchors
-                };
+                lockedPromptRegion = { anchorX: reg.anchorX, footerY: reg.footerY };
 
                 if (forceUpdate) {
                     liveLastMatchedPrompt = matchedPrompt.question_text;
@@ -3996,7 +3745,7 @@
                         livePendingStreak = 1;
                     }
 
-                    if (livePendingStreak >= 2 || confidence >= 0.78) {
+                    if (livePendingStreak >= 2 || confidence >= 0.76) {
                         liveLastMatchedPrompt = matchedPrompt.question_text;
                         presentLiveDetectedPrompt(matchedPrompt);
                     }
@@ -4010,172 +3759,6 @@
             }
         }
 
-        function splitTouchingLetters(colCounts, x1, x2, estSingleW) {
-            const totalW = x2 - x1 + 1;
-            const numChars = Math.max(1, Math.round(totalW / estSingleW));
-            if (numChars <= 1 || totalW < estSingleW * 1.42) {
-                return [[x1, x2]];
-            }
-
-            const boxes = [];
-            let currStart = x1;
-            for (let k = 1; k < numChars; k++) {
-                const idealCut = x1 + Math.round((k / numChars) * totalW);
-                const searchRadius = Math.max(2, Math.round(estSingleW * 0.28));
-                let bestCut = idealCut;
-                let minColInk = Infinity;
-                for (let cx = Math.max(currStart + 2, idealCut - searchRadius); cx <= Math.min(x2 - 2, idealCut + searchRadius); cx++) {
-                    if (colCounts[cx] < minColInk) {
-                        minColInk = colCounts[cx];
-                        bestCut = cx;
-                    }
-                }
-                boxes.push([currStart, bestCut]);
-                currStart = bestCut + 1;
-            }
-            if (currStart <= x2) {
-                boxes.push([currStart, x2]);
-            }
-            return boxes;
-        }
-
-        /**
-         * Decodes a single cropped letter using 12x14 Normalized Cross-Correlation (NCC)
-         * against the 4-font Krillion template bank + vertical/aspect geometric priors.
-         */
-        function decodeLetterMultiFontNCC(inkMap, maskW, x1, x2, lineY1, lineY2, refCapTop, baselineBottom) {
-            let tightY1 = lineY2, tightY2 = lineY1;
-            let tightX1 = x2, tightX2 = x1;
-
-            for (let y = lineY1; y <= lineY2; y++) {
-                const rowOff = y * maskW;
-                for (let x = x1; x <= x2; x++) {
-                    if (inkMap[rowOff + x] >= 0.22) {
-                        if (y < tightY1) tightY1 = y;
-                        if (y > tightY2) tightY2 = y;
-                        if (x < tightX1) tightX1 = x;
-                        if (x > tightX2) tightX2 = x;
-                    }
-                }
-            }
-            if (tightY1 > tightY2 || tightX1 > tightX2) {
-                tightY1 = lineY1; tightY2 = lineY2;
-                tightX1 = x1; tightX2 = x2;
-            }
-
-            const inkW = Math.max(1, tightX2 - tightX1 + 1);
-            const inkH = Math.max(1, tightY2 - tightY1 + 1);
-            const refH = Math.max(1, baselineBottom - refCapTop + 1);
-
-            const topOffsetRatio = (tightY1 - refCapTop) / refH;
-            const bottomExtendRatio = (tightY2 - baselineBottom) / refH;
-            const blobAspect = inkW / inkH;
-            const isNarrowBlob = blobAspect < 0.42;
-            const hasAscender = topOffsetRatio < 0.18 && (inkH / refH) >= 0.70;
-            const hasDescender = bottomExtendRatio > 0.10;
-
-            // Bilinear area-sample into 12x14 normalized vector
-            const rawSample = new Float32Array(TPL_SIZE);
-            for (let gy = 0; gy < TPL_H; gy++) {
-                const sy1 = tightY1 + (gy / TPL_H) * inkH;
-                const sy2 = tightY1 + ((gy + 1) / TPL_H) * inkH;
-                const iy1 = Math.floor(sy1), iy2 = Math.min(tightY2, Math.floor(sy2));
-                for (let gx = 0; gx < TPL_W; gx++) {
-                    const sx1 = tightX1 + (gx / TPL_W) * inkW;
-                    const sx2 = tightX1 + ((gx + 1) / TPL_W) * inkW;
-                    const ix1 = Math.floor(sx1), ix2 = Math.min(tightX2, Math.floor(sx2));
-                    let acc = 0, cnt = 0;
-                    for (let py = iy1; py <= iy2; py++) {
-                        const rOff = py * maskW;
-                        for (let px = ix1; px <= ix2; px++) {
-                            acc += inkMap[rOff + px];
-                            cnt++;
-                        }
-                    }
-                    rawSample[gy * TPL_W + gx] = cnt > 0 ? acc / cnt : 0;
-                }
-            }
-            const sampleNCC = normalizeVectorForNCC(rawSample);
-
-            // Track best score per character across all 4 fonts
-            const bestPerChar = new Map();
-            for (let t = 0; t < MULTI_FONT_TEMPLATES.length; t++) {
-                const tpl = MULTI_FONT_TEMPLATES[t];
-                const tVec = tpl.nccVec;
-                let dot = 0;
-                for (let i = 0; i < TPL_SIZE; i++) {
-                    dot += sampleNCC[i] * tVec[i];
-                }
-
-                // Combine NCC correlation (-1..1) with geometric priors
-                let score = dot;
-                if (hasAscender === tpl.hasAscender) score += 0.08;
-                else score -= 0.06;
-
-                if (hasDescender === tpl.hasDescender) score += 0.08;
-                else score -= 0.06;
-
-                if (isNarrowBlob && tpl.isNarrow) score += 0.10;
-                else if (isNarrowBlob && !tpl.isNarrow) score -= 0.10;
-
-                const aspectDiff = Math.abs(blobAspect - tpl.aspect);
-                score -= Math.min(0.14, aspectDiff * 0.10);
-
-                const prev = bestPerChar.get(tpl.ch);
-                if (prev === undefined || score > prev) {
-                    bestPerChar.set(tpl.ch, score);
-                }
-            }
-
-            const ranked = Array.from(bestPerChar.entries())
-                .map(([ch, score]) => ({ ch, score }))
-                .sort((a, b) => b.score - a.score);
-
-            const top5 = ranked.slice(0, 5).map(c => c.ch.toLowerCase());
-            const best = ranked[0] || { ch: '?', score: 0 };
-
-            return {
-                bestChar: best.ch,
-                topCandidates: top5,
-                confidence: Math.max(0, Math.min(1, (best.score + 0.2) / 1.25))
-            };
-        }
-
-        function computeMultiCandidateAlignmentScore(segmentedLetters, targetChars) {
-            if (!segmentedLetters.length || !targetChars.length) return 0;
-            const sLen = segmentedLetters.length;
-            const tLen = targetChars.length;
-
-            let totalHits = 0;
-            for (let i = 0; i < tLen; i++) {
-                const targetCh = targetChars[i].toLowerCase();
-                const mappedIdx = Math.min(sLen - 1, Math.round((i / Math.max(1, tLen - 1)) * (sLen - 1)));
-
-                let bestLocalHit = 0;
-                for (let offset = -2; offset <= 2; offset++) {
-                    const idx = mappedIdx + offset;
-                    if (idx < 0 || idx >= sLen) continue;
-                    const cands = segmentedLetters[idx].topCandidates;
-                    const rankPenalty = offset === 0 ? 1.0 : (Math.abs(offset) === 1 ? 0.85 : 0.70);
-
-                    if (cands[0] === targetCh) {
-                        bestLocalHit = Math.max(bestLocalHit, 1.0 * rankPenalty);
-                    } else if (cands[1] === targetCh) {
-                        bestLocalHit = Math.max(bestLocalHit, 0.88 * rankPenalty);
-                    } else if (cands[2] === targetCh) {
-                        bestLocalHit = Math.max(bestLocalHit, 0.76 * rankPenalty);
-                    } else if (cands[3] === targetCh || cands[4] === targetCh) {
-                        bestLocalHit = Math.max(bestLocalHit, 0.65 * rankPenalty);
-                    } else if (getCharSubstitutionCost(cands[0], targetCh) < 0.5) {
-                        bestLocalHit = Math.max(bestLocalHit, 0.62 * rankPenalty);
-                    }
-                }
-                totalHits += bestLocalHit;
-            }
-
-            return totalHits / tLen;
-        }
-
         /**
          * Displays the detected Krillion prompt and its rarity answers inside the
          * minimal Gemini-Live overlay (and syncs the main page underneath).
@@ -4185,6 +3768,7 @@
             if (input) {
                 input.value = qObj.question_text;
                 autoResizeSearchBox(input);
+                syncSearchInputControls();
             }
             displayQuestionSet([qObj], qObj.question_text, false);
 
@@ -4214,7 +3798,7 @@
                                 class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition-all border border-white/10"
                                 title="Click to copy '${word.replace(/"/g, '&quot;')}'"
                             >
-                                ${word}
+                                ${escapeHtml(word)}
                             </button>
                         `;
                     }).join('')
@@ -4238,13 +3822,9 @@
         }
 
         /********************************************************************
-         * INITIALIZE ON WINDOW LOAD BY FETCHING ./answers.json
+         * INITIALIZE ON WINDOW LOAD BY FETCHING LOCAL DATABASE
          ********************************************************************/
         window.onload = async function () {
-            if (document.fonts && document.fonts.ready) {
-                try { await document.fonts.ready; } catch (e) {}
-            }
-            buildMultiFontGlyphBank();
             await loadAnswersJsonFile();
             if (flattenedQuestions.length > 0) {
                 buildPromptScannerTemplates();
