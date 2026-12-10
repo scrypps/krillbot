@@ -1,89 +1,99 @@
 <div align="center">
 
+<br />
+
 # 🦐 KrillBot
-### Universal Answer & Rarity Engine for **Krillion**
+### Minimal Rarity Engine & Live Screen Scanner for **Krillion**
 
-A fast, zero-backend trivia companion that uses a local `answers.json` archive to instantly look up **Krillion** prompts, break down answers across all 6 rarity tiers, and scan live gameplay directly from your screen.
+A fast, zero-backend trivia companion powered 100% by a local `answers.json` archive—featuring smart keyword search, all 6 rarity tiers, an interactive date calendar, and hands-free live screen scanning.
 
-[![Live App](https://img.shields.io/badge/Live_App-scrypps.github.io%2Fkrillbot-f43f5e?style=for-the-badge&logo=githubpages&logoColor=white)](https://scrypps.github.io/krillbot)
-![Prompts](https://img.shields.io/badge/Prompts-537-38bdf8?style=for-the-badge)
-![Answers](https://img.shields.io/badge/Answers-46%2C164-a855f7?style=for-the-badge)
-![Days Archived](https://img.shields.io/badge/Days_Archived-77-10b981?style=for-the-badge)
+<br />
+
+[![Live App](https://img.shields.io/badge/Launch_KrillBot-scrypps.github.io%2Fkrillbot-f43f5e?style=flat&logo=githubpages&logoColor=white)](https://scrypps.github.io/krillbot)
+[![Days](https://img.shields.io/badge/77_Days_Archived-0f172a?style=flat&labelColor=0f172a&color=38bdf8)](https://scrypps.github.io/krillbot)
+[![Prompts](https://img.shields.io/badge/537_Prompts-0f172a?style=flat&labelColor=0f172a&color=a855f7)](https://scrypps.github.io/krillbot)
+[![Answers](https://img.shields.io/badge/46%2C164_Answers-0f172a?style=flat&labelColor=0f172a&color=10b981)](https://scrypps.github.io/krillbot)
+
+<br />
 
 </div>
 
 ---
 
-## ✨ Features
+## ✨ Highlights
 
-- **🔎 Smart Prompt Search & Autocomplete** — IDF-weighted, typo-tolerant search that prioritizes meaningful keywords over filler words (e.g., searching `"pancake type"` surfaces *"Name a pancake or flatbread from any cuisine"* first). Includes live clickable suggestions with keyboard navigation (`↑` `↓` `Enter` `Esc`) and reverse answer lookup.
-- **📡 KrillBot Live (Screen Scanner)** — Hands-free, 100% local screen-capture scanner that automatically detects active Krillion prompts on your screen and displays top rarity answers in real time—no external OCR API required.
-  - Built with a 4-font 12×14 Normalized Cross-Correlation (NCC) glyph bank (`JetBrains Mono`, `IBM Plex Mono`, `Pixelify Sans`, and a calibrated Krillion pixel bitmap).
-  - Full-box multi-line detection with anti-fish color filtering and an optional live scanner debug preview.
-- **📅 Prompt Archive Calendar** — Interactive monthly calendar highlighting every archived date, complete with quick-jump date pills and a day inspector to browse prompts individually or load an entire day onto the main board.
-- **📖 Live Definitions on Answer Cards** — Automatically lazy-loads concise definitions for answers using the **Free Dictionary API** and **Wikipedia REST Summary API**, with in-memory caching.
-- **📦 Saved Rarity Vault & Random Roller** — Bookmark favorite answers across prompts into your Vault, roll random "Mystery Drop" answers, and enjoy optional synthesized rarity sound effects powered by **Tone.js**.
-- **⚡ One-Click Copy & Quick View** — Copy any rarity pill or card with a single click, or open the compact Quick View modal to copy an entire prompt's answer pool at once.
+| Feature | What it does |
+| :--- | :--- |
+| **🔎 Smart Search** | IDF-weighted, typo-tolerant search with live clickable suggestions (`↑` `↓` `Enter` `Esc`) that prioritizes real keywords over filler words. |
+| **📡 KrillBot Live** | 100% local screen scanner that reads full multi-line Krillion prompt boxes in real time using a 4-font `12×14` NCC glyph bank—no external OCR API. |
+| **📅 Archive Calendar** | Interactive monthly calendar with quick-jump date pills to inspect any day's prompts or load an entire day onto the main board. |
+| **📖 Live Definitions** | Lazy-loads concise definitions on answer cards via the Free Dictionary API and Wikipedia REST API with in-memory caching. |
+| **📦 Vault & Audio** | Bookmark favorite answers, roll random picks, one-click copy any pill, and toggle Tone.js rarity chimes. |
 
 ---
 
 ## 🏆 Rarity Tiers
 
-Every prompt is broken down into all 6 official **Krillion** scoring tiers:
+<div align="center">
 
-| Tier | Badge | Points | Description |
-| :--- | :---: | :---: | :--- |
-| **One in a Krillion** | 👑 | **100 pts** | Ultra-rare top-scoring answers |
-| **Deep cut** | 🟣 | **85 pts** | Obscure, high-value picks |
-| **Rare** | 🔴 | **60 pts** | Uncommon answers |
-| **Schooler** | 🔵 | **30 pts** | Mid-tier answers |
-| **Too clever** | ⚪ | **15 pts** | Creative or tricky picks |
-| **Plankton** | 🟢 | **10 pts** | Most common answers |
+![One in a Krillion](https://img.shields.io/badge/👑_One_in_a_Krillion-100_pts-f59e0b?style=flat&labelColor=0f172a)
+![Deep cut](https://img.shields.io/badge/🟣_Deep_cut-85_pts-a855f7?style=flat&labelColor=0f172a)
+![Rare](https://img.shields.io/badge/🔴_Rare-60_pts-f43f5e?style=flat&labelColor=0f172a)
+![Schooler](https://img.shields.io/badge/🔵_Schooler-30_pts-3b82f6?style=flat&labelColor=0f172a)
+![Too clever](https://img.shields.io/badge/⚪_Too_clever-15_pts-64748b?style=flat&labelColor=0f172a)
+![Plankton](https://img.shields.io/badge/🟢_Plankton-10_pts-10b981?style=flat&labelColor=0f172a)
 
----
-
-## 📊 Data Coverage
-
-The local `answers.json` database currently archives Krillion trivia data from **July 16 – September 30**:
-
-| Metric | Total |
-| :--- | :---: |
-| **Days Archived** | **77** |
-| **Total Prompts** | **537** |
-| **Total Answers** | **46,164** |
+</div>
 
 ---
 
-## 🖼️ Screenshots
+## 📊 Archive Coverage
+
+> Local `answers.json` dataset covering **July 16 – September 30**
+
+<div align="center">
+
+| Days Archived | Total Prompts | Total Answers |
+| :---: | :---: | :---: |
+| **77** | **537** | **46,164** |
+
+</div>
+
+---
+
+## 🖼️ Preview
+
+<div align="center">
 
 | | |
 | :---: | :---: |
-| <img src="Images/img1.png" alt="KrillBot Screenshot 1" width="400"> | <img src="Images/img2.png" alt="KrillBot Screenshot 2" width="400"> |
-| <img src="Images/img3.png" alt="KrillBot Screenshot 3" width="400"> | <img src="Images/img4.png" alt="KrillBot Screenshot 4" width="400"> |
-| <img src="Images/img5.png" alt="KrillBot Screenshot 5" width="400"> | <img src="Images/img6.png" alt="KrillBot Screenshot 6" width="400"> |
+| <img src="Images/img1.png" alt="KrillBot Screenshot 1" width="380"> | <img src="Images/img2.png" alt="KrillBot Screenshot 2" width="380"> |
+| <img src="Images/img3.png" alt="KrillBot Screenshot 3" width="380"> | <img src="Images/img4.png" alt="KrillBot Screenshot 4" width="380"> |
+| <img src="Images/img5.png" alt="KrillBot Screenshot 5" width="380"> | <img src="Images/img6.png" alt="KrillBot Screenshot 6" width="380"> |
+
+</div>
 
 ---
 
-## 🚀 Running Locally
+<details>
+<summary><strong>🚀 Running Locally & Tech Stack</strong></summary>
 
-Because KrillBot fetches `./answers.json` using the browser `fetch` API, serve the project folder with any local static web server:
+<br />
+
+Because KrillBot fetches `./answers.json` in the browser, run it from a local static server:
 
 ```bash
-# Clone the repository
 git clone https://github.com/scrypps/krillbot.git
 cd krillbot
-
-# Start a local server (Python 3)
 python3 -m http.server 8000
 ```
 
-Then open **`http://localhost:8000/krillbot.html`** (or `index.html`) in your browser.
+Open **`http://localhost:8000/krillbot.html`** (or `index.html`).
 
----
+**Built with:**
+- Single-file HTML5, Vanilla JS, Tailwind CSS, Font Awesome
+- Tone.js for synthesized rarity audio
+- HTML5 Canvas & `getDisplayMedia` for local 4-font NCC screen scanning
+- Free Dictionary API & Wikipedia REST API for card definitions
 
-## 🛠️ Tech Stack
-
-- **Frontend:** Single-file HTML5, Vanilla JavaScript, [Tailwind CSS](https://tailwindcss.com/), [Font Awesome](https://fontawesome.com/)
-- **Audio:** [Tone.js](https://tonejs.github.io/) for rarity unlock chimes
-- **Vision / OCR:** Custom client-side HTML5 Canvas & `getDisplayMedia` multi-font NCC scanner
-- **Definitions:** [Free Dictionary API](https://dictionaryapi.dev/) & [Wikipedia REST API](https://en.wikipedia.org/api/rest_v1/)
+</details>
